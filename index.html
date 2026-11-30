@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FocusFlight - 토익 콜로케이션 심야 비행</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Apple SD Gothic Neo', -apple-system, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background-color: #0b132b;
+            color: #f1f5f9;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .app-container {
+            width: 100%;
+            max-width: 540px;
+            background: rgba(17, 24, 39, 0.92);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(12px);
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #fbbf24;
+            margin-bottom: 14px;
+        }
+        h2.title {
+            font-size: 1.3rem;
+            margin-bottom: 6px;
+            color: #f8fafc;
+        }
+        p.desc {
+            font-size: 0.82rem;
+            color: #94a3b8;
+            margin-bottom: 16px;
+            line-height: 1.4;
+        }
+        .screen {
+            display: none;
+        }
+        .screen.active {
+            display: block;
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        label {
+            display: block;
+            font-size: 0.85rem;
+            margin-bottom: 6px;
+            color: #cbd5e1;
+            font-weight: 500;
+        }
+        select, input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid #334155;
+            background: #1e293b;
+            color: #fff;
+            font-size: 0.9rem;
+            outline: none;
+        }
+        .airport-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            max-height: 150px;
+            overflow-y: auto;
+            margin-bottom: 8px;
+            padding-right: 4px;
+        }
+        .airport-card {
+            background: #1e293b;
+            border: 2px solid #334155;
+            border-radius: 10px;
+            padding: 8px 6px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .airport-card.selected {
+            border-color: #38bdf8;
+            background: rgba(56, 189, 248, 0.15);
+        }
+        .airport-card h4 {
+            font-size: 0.9rem;
+            color: #fbbf24;
+        }
+        .airport-card p {
+            font-size: 0.68rem;
+            color: #94a3b8;
+        }
+        .route-notice {
+            background: rgba(56, 189, 248, 0.1);
+            border: 1px dashed rgba(56, 189, 248, 0.4);
+            border-radius: 10px;
+            padding: 10px 14px;
+            text-align: center;
+            font-size: 0.88rem;
+            color: #38bdf8;
+            margin-bottom: 16px;
+            font-weight: 500;
+        }
+        .seat-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .seat-card {
+            background: #1e293b;
+            border: 2px solid #334155;
+            border-radius: 10px;
+            padding: 10px 6px;
+            text-align: center;
+            cursor: pointer;
+        }
+        .seat-card.selected {
+            border-color: #38bdf8;
+            background: rgba(56, 189, 248, 0.15);
+        }
+        .seat-card h4 {
+            font-size: 0.9rem;
+            color: #f8fafc;
+            margin-bottom: 2px;
+        }
+        .seat-card p {
+            font-size: 0.65rem;
+            color: #94a3b8;
+        }
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            border: none;
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+            margin-top: 6px;
+        }
+        .btn-sub {
+            background: #334155;
+            box-shadow: none;
+            font-size: 0.85rem;
+            padding: 10px;
+        }
+        .flight-header {
+            display: flex;
+            justify-content: space-between;
+            background: #1e293b;
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 14px;
+            font-size: 0.82rem;
+            color: #94a3b8;
+        }
+        .flight-header span {
+            color: #38bdf8;
+            font-weight: bold;
+        }
+        .timer-display {
+            text-align: center;
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #38bdf8;
+            margin: 12px 0;
+            text-shadow: 0 0 15px rgba(56, 189, 248, 0.3);
+        }
+        .quiz-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 14px;
+            padding: 24px;
+            text-align: center;
+            margin-bottom: 16px;
+            min-height: 150px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .quiz-card:active {
+            transform: scale(0.98);
+        }
+        .quiz-word {
+            font-size: 1.35rem;
+            color: #fbbf24;
+            font-weight: bold;
+            margin-bottom: 10px;
+            word-break: break-all;
+        }
+        .quiz-hint {
+            font-size: 0.95rem;
+            color: #f8fafc;
+        }
+        .choices-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .choice-btn {
+            background: #1e293b;
+            border: 1px solid #475569;
+            padding: 12px;
+            border-radius: 10px;
+            color: #f1f5f9;
+            font-size: 0.85rem;
+            cursor: pointer;
+            text-align: center;
+            word-break: break-all;
+        }
+        .choice-btn:hover {
+            background: #334155;
+        }
+        .flashcard-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .btn-dontknow {
+            background: linear-gradient(135deg, #ef4444, #b91c1c);
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4);
+        }
+        .btn-know {
+            background: linear-gradient(135deg, #10b981, #047857);
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+        }
+        .sound-btn {
+            background: #334155;
+            margin-top: 6px;
+            font-size: 0.88rem;
+        }
+        .sound-btn.active {
+            background: #0284c7;
+        }
+        .pronunciation-panel { display: none; margin: -5px 0 15px; }
+        .pronunciation-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .pronunciation-btn {
+            background: #24364e; color: #f8fafc; border: 1px solid #475569;
+            border-radius: 10px; padding: 12px 8px; font-size: .88rem;
+            font-weight: 600; cursor: pointer;
+        }
+        .pronunciation-btn:active { background: #075985; }
+        .pronunciation-status { text-align: center; min-height: 19px; font-size: .74rem;
+            color: #94a3b8; margin-top: 7px; }
+    
+        .group-list { max-height: 230px; overflow-y: auto; border: 1px solid #334155; border-radius: 10px; padding: 8px; background: #1e293b; }
+        .group-row { display:flex; align-items:center; gap:8px; padding:8px 5px; margin:0; cursor:pointer; }
+        .group-row input { width:18px; height:18px; flex:none; accent-color:#38bdf8; }
+        .group-row span { flex:1; }
+        .group-row small { color:#94a3b8; white-space:nowrap; }
+        .group-heading { color:#38bdf8; font-size:.76rem; padding:8px 5px 4px; font-weight:bold; }
+        .group-summary { color:#38bdf8; font-size:.82rem; margin:8px 0; line-height:1.5; }
+        .group-tools { display:flex; gap:8px; margin:6px 0; }
+        .group-tools .btn { flex:1; width:auto; margin:0; }
+        .order-row { display:flex; align-items:center; gap:8px; margin-top:10px; }
+        .order-row input { width:18px; height:18px; accent-color:#38bdf8; }
+        .flashcard-buttons{grid-template-columns:repeat(3,1fr)} .v4box{background:#1e293b;border-radius:12px;padding:12px;margin:12px 0} .v4box button{margin-top:6px} .v4box small{color:#94a3b8} </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="brand">✈️ FocusFlight V4</div>
+
+    <!-- Screen 1: 설정 화면 -->
+    <div id="setup-screen" class="screen active">
+        <h2 class="title">집중 비행 계획 수립</h2>
+        <p class="desc">깃허브에서 단어장을 불러와 친구들과 실시간으로 공유됩니다.</p>
+
+        <div class="v4box"><div id="cloud-status">로컬 학습 모드</div><button class="btn btn-sub" id="login" onclick="window.cloudLogin?.()">Google 로그인</button><button class="btn btn-sub" onclick="window.cloudLogout?.()">로그아웃</button><button class="btn btn-sub" onclick="resumeStudy()">이전 학습 이어하기</button><button class="btn btn-sub" onclick="backupProgress()">기록 백업</button><button class="btn btn-sub" onclick="document.getElementById('progress-file').click()">기록 복원</button><input type="file" id="progress-file" hidden accept=".json" onchange="restoreProgress(event)"><p id="stats" style="margin-top:10px"></p></div>
+        <div class="form-group">
+            <label>📂 단어 그룹 선택 (복수 선택 가능)</label>
+            <div class="group-tools">
+                <button type="button" class="btn btn-sub" onclick="clearGroups()">선택 초기화</button>
+                <button type="button" class="btn btn-sub" onclick="document.getElementById('import-file').click()">📂 파일 열기</button>
+                <input type="file" id="import-file" style="display:none" accept=".json" onchange="importBackupFile(event)">
+            </div>
+            <div id="group-select" class="group-list">단어장 불러오는 중...</div>
+            <div id="group-summary" class="group-summary" aria-live="polite">선택 0개 그룹 · 0개 단어</div>
+            <label class="order-row"><input type="checkbox" id="shuffle-groups"> 선택한 단어 랜덤 섞기</label>
+        </div>
+
+        <div class="form-group" style="margin-top: 14px;">
+            <label>🗺️ 목적지 공항 선택 (노선)</label>
+            <div class="airport-grid" id="airport-grid"></div>
+        </div>
+
+        <div class="route-notice" id="route-notice-box">
+            ✈️ 선택 노선: ICN ➔ NRT (예상 비행 시간: 20분)
+        </div>
+
+        <div class="form-group">
+            <label>💺 학습 모드 선택</label>
+            <div class="seat-grid">
+                <div class="seat-card selected" onclick="setDifficulty('flashcard', this)">
+                    <h4>Flashcard</h4>
+                    <p>플래시카드 (영어 앞, 뜻 뒤)</p>
+                </div>
+                <div class="seat-card" onclick="setDifficulty('easy', this)">
+                    <h4>Easy</h4>
+                    <p>번호 콜로케이션 빈칸</p>
+                </div>
+                <div class="seat-card" onclick="setDifficulty('normal', this)">
+                    <h4>Normal</h4>
+                    <p>4지선다 보기</p>
+                </div>
+                <div class="seat-card" onclick="setDifficulty('hard', this)">
+                    <h4>Hard</h4>
+                    <p>직접 뜻 입력</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="v4box"><label>회독 방식</label><select id="round" onchange="updateGroupSummary()"><option value="0">직접 모드 선택</option><option value="1">1회독 · 영어와 뜻 훑기</option><option value="2">2회독 · 기억 인출</option><option value="3">3회독 · 카드 후 취약 단어 객관식</option><option value="4">4회독 · 취약 단어 랜덤</option><option value="5">최종 복습 · 미완료 및 기출</option></select><label>학습 대상</label><select id="filter" onchange="updateGroupSummary()"><option value="all">전체</option><option value="weak">헷갈림 + 모름</option><option value="unknown">모름</option><option value="wrong">객관식 오답</option><option value="new">미학습</option><option value="due">복습 필요 (암기 미완료)</option><option value="known">암기 완료</option></select><label class="order-row"><input type="checkbox" id="free-time" checked> 시간 제한 없는 학습</label></div><div class="v4box"><label>기출 단어 관리</label><input id="new-word" placeholder="영어 단어 / 표현"><input id="new-mean" placeholder="뜻"><button class="btn btn-sub" onclick="addWord()">추가 / 수정</button><button class="btn btn-sub" onclick="deleteWord()">입력한 영어 단어 삭제</button><small>수정·삭제는 개인 기출 단어장에만 적용</small></div><button class="btn" onclick="startFlight()">비행기 탑승 및 출발</button>
+    </div>
+
+    <!-- Screen 2: 퀴즈/플래시카드 화면 -->
+    <div id="quiz-screen" class="screen">
+        <div class="flight-header">
+            <div>항로: <span id="route-info">ICN ➔ ICN</span></div>
+            <div>진행: <span id="current-q">1</span> / <span id="total-q">0</span></div>
+        </div>
+
+        <div class="timer-display" id="timer">15:00</div>
+
+        <div class="quiz-card" id="card-box" onclick="handleCardClick()">
+            <div class="quiz-word" id="q-word">Loading...</div>
+            <div class="quiz-hint" id="q-hint">화면을 눌러 뜻 확인하기</div>
+        </div>
+
+        <!-- 발음 버튼은 카드 바깥에 배치하여 눌러도 카드가 뒤집히지 않습니다. -->
+        <div id="pronunciation-panel" class="pronunciation-panel">
+            <div class="pronunciation-buttons">
+                <button type="button" class="pronunciation-btn" onclick="speakCurrentWord('en-US')">🇺🇸 미국식 발음 🔊</button>
+                <button type="button" class="pronunciation-btn" onclick="speakCurrentWord('en-GB')">🇬🇧 영국식 발음 🔊</button>
+            </div>
+            <p class="pronunciation-status" id="pronunciation-status" role="status" aria-live="polite"></p>
+        </div>
+
+        <!-- 플래시카드 전용 하단 버튼 -->
+        <div id="flashcard-action-area" class="flashcard-buttons" style="display:none;">
+            <button class="btn btn-dontknow" onclick="markFlashcard('unknown')">✕ 모름</button>
+            <button class="btn" style="background:#a16207" onclick="markFlashcard('weak')">△ 헷갈림</button><button class="btn btn-know" onclick="markFlashcard('known')">○ 외움</button>
+        </div>
+
+        <div id="input-area" class="form-group" style="display:none;">
+            <input type="text" id="user-answer" placeholder="정답 입력 후 엔터" autocomplete="off">
+            <button class="btn" onclick="submitAnswer()">제출하기</button>
+        </div>
+
+        <div id="choices-area" class="choices-grid" style="display:none;"></div>
+
+        <button class="btn btn-sub" onclick="pauseStudy()">저장하고 나가기</button><button class="btn btn-sub" onclick="switchStudy()">카드 / 객관식 전환</button><button class="btn sound-btn" id="sound-btn" onclick="toggleSound()">🔊 기내 백색소음 켜기</button>
+    </div>
+
+    <!-- Screen 3: 결과 화면 -->
+    <div id="result-screen" class="screen" style="text-align: center; padding: 20px 0;">
+        <h2 class="title">🎉 목적지 안전 도착 완료!</h2>
+        <p class="desc" id="result-desc" style="margin-bottom: 20px;"></p>
+        <button class="btn" onclick="location.reload()">새로운 비행 준비</button>
+    </div>
+</div>
+
+<script>
+    const airports = [
+        { code: "ICN", name: "Seoul", time: 15 },
+        { code: "NRT", name: "Tokyo", time: 20 },
+        { code: "PEK", name: "Beijing", time: 20 },
+        { code: "SIN", name: "Singapore", time: 30 },
+        { code: "BKK", name: "Bangkok", time: 30 },
+        { code: "SFO", name: "San Francisco", time: 50 },
+        { code: "LAX", name: "Los Angeles", time: 55 },
+        { code: "JFK", name: "New York", time: 60 },
+        { code: "LHR", name: "London", time: 65 },
+        { code: "CDG", name: "Paris", time: 65 },
+        { code: "SYD", name: "Sydney", time: 55 },
+        { code: "DXB", name: "Dubai", time: 50 }
+    ];
+
+    let selectedAirport = airports[1];
+    let selectedDifficulty = 'flashcard';
+    let loadedWordGroups = {};
+    let currentQuestions = [];
+    let unlearnedQuestions = [];
+    let currentIndex = 0;
+    let timeLeft = 900;
+    let timerInterval = null;
+    let audioCtx = null, noiseNode = null, isSoundOn = false;
+    let isCardFlipped = false;
+    let availableSpeechVoices = [];
+
+    // 브라우저/운영체제에 설치된 TTS 음성을 가져옵니다.
+    function refreshSpeechVoices() {
+        if ('speechSynthesis' in window) {
+            availableSpeechVoices = window.speechSynthesis.getVoices();
+        }
+    }
+    if ('speechSynthesis' in window) {
+        refreshSpeechVoices();
+        window.speechSynthesis.addEventListener?.('voiceschanged', refreshSpeechVoices);
+    }
+
+    function stopPronunciation() {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function speakCurrentWord(locale) {
+        const status = document.getElementById('pronunciation-status');
+        if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+            status.textContent = '이 브라우저에서는 음성 재생을 지원하지 않습니다.';
+            return;
+        }
+        const item = currentQuestions[currentIndex];
+        if (!item || !item.word) return;
+        stopPronunciation();
+        refreshSpeechVoices();
+        const utterance = new SpeechSynthesisUtterance(String(item.word));
+        utterance.lang = locale;
+        utterance.rate = 0.88;
+        utterance.pitch = 1;
+        // 요청한 국가의 음성을 우선 선택하고, 없으면 브라우저 기본 음성을 사용합니다.
+        const regionalVoices = availableSpeechVoices.filter(v => v.lang.toLowerCase().replace('_','-') === locale.toLowerCase());
+        const preferred = regionalVoices.find(v => /natural|neural|premium|enhanced/i.test(v.name)) || regionalVoices[0];
+        if (preferred) utterance.voice = preferred;
+        const label = locale === 'en-GB' ? '영국식' : '미국식';
+        status.textContent = preferred ? `🔊 ${label} 발음 재생 중` : `🔊 ${label} 음성을 요청했습니다 (기기 기본 음성으로 재생될 수 있음)`;
+        utterance.onerror = (event) => {
+            if (event.error !== 'canceled' && event.error !== 'interrupted') {
+                status.textContent = '음성 재생 실패: 브라우저의 영어 음성 설정을 확인해주세요.';
+            }
+        };
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function initApp() {
+        renderAirports();
+        loadWordsFromJson();
+    }
+
+    function renderAirports() {
+        const grid = document.getElementById('airport-grid');
+        grid.innerHTML = '';
+        airports.forEach((apt, idx) => {
+            const card = document.createElement('div');
+            card.className = `airport-card ${idx === 1 ? 'selected' : ''}`;
+            card.innerHTML = `<h4>${apt.code}</h4><p>${apt.name}</p>`;
+            card.onclick = () => {
+                document.querySelectorAll('.airport-card').forEach(c => c.classList.remove('selected'));
+                card.classList.add('selected');
+                selectedAirport = apt;
+                updateRouteNotice();
+            };
+            grid.appendChild(card);
+        });
+    }
+
+    function updateRouteNotice() {
+        const noticeBox = document.getElementById('route-notice-box');
+        noticeBox.textContent = `✈️ 선택 노선: ICN ➔ ${selectedAirport.code} (${selectedAirport.name}) / 예상 비행 시간: ${selectedAirport.time}분`;
+    }
+
+    // 깃허브 Raw 링크 직접 호출 및 캐시 방지 적용
+    async function loadWordsFromJson() {
+        try {
+            // 현재 저장소 주소를 자동으로 유추해서 words.json을 확실하게 불러옵니다.
+            const repoPath = window.location.pathname.includes('/') ? window.location.pathname.split('/')[1] : '';
+            const jsonUrl = repoPath ? `/${repoPath}/words.json?t=${Date.now()}` : `words.json?t=${Date.now()}`;
+            
+            let response = await fetch(jsonUrl);
+            if (!response.ok) {
+                response = await fetch(`words.json?t=${Date.now()}`);
+            }
+            if (!response.ok) throw new Error('파일을 불러오지 못했습니다.');
+            
+            loadedWordGroups = await response.json(); attachCustom();
+            updateGroupSelectUI();
+        } catch (error) {
+            document.getElementById('group-select').textContent = '단어장 로드 실패 (파일 열기 사용 가능)';
+        }
+    }
+
+    function selectedGroupKeys() {
+        return [...document.querySelectorAll('#group-select input:checked')].map(el => el.value);
+    }
+    function selectedWordBank() {
+        const keys = selectedGroupKeys();
+        // 전체 지연단어를 선택하면 그 하위 SET은 중복 출제하지 않음.
+        return keys.filter(key => !(keys.includes('지연단어') && /^지연단어 SET \d+$/.test(key)))
+            .flatMap(key => loadedWordGroups[key].map(item => ({...item, source: key.startsWith("지연단어") ? "지연단어" : key})));
+    }
+    function updateGroupSummary() {
+        const keys = selectedGroupKeys();
+        const bank = filterBank(selectedWordBank());
+        const count = selectedDifficulty === 'easy' ? (bank.filter(q => q.hasNumber === true).length || bank.length) : bank.length;
+        const overlap = keys.includes('지연단어') && keys.some(key => /^지연단어 SET \d+$/.test(key));
+        document.getElementById('group-summary').textContent = `선택 ${keys.length}개 그룹 · 학습 ${count.toLocaleString()}개 단어` + (overlap ? ' (전체 지연단어에 포함된 SET 중복 제외)' : '');
+    }
+    function clearGroups() {
+        document.querySelectorAll('#group-select input').forEach(el => el.checked = false);
+        updateGroupSummary();
+    }
+    function updateGroupSelectUI() {
+        const list = document.getElementById('group-select');
+        list.replaceChildren();
+        let previous = '';
+        Object.keys(loadedWordGroups).forEach(groupName => {
+            const category = groupName.startsWith('파워토익') ? '파워토익' : groupName.startsWith('지연단어') ? '지연단어' : '기타 단어장';
+            if (category !== previous) {
+                const heading = document.createElement('div');
+                heading.className = 'group-heading'; heading.textContent = category;
+                list.appendChild(heading); previous = category;
+            }
+            const row = document.createElement('label'); row.className = 'group-row';
+            const check = document.createElement('input'); check.type = 'checkbox'; check.value = groupName;
+            check.addEventListener('change', updateGroupSummary);
+            const name = document.createElement('span'); name.textContent = groupName === '지연단어' ? '지연단어 (전체)' : groupName;
+            const count = document.createElement('small'); count.textContent = `${loadedWordGroups[groupName].length.toLocaleString()}개 · ${loadedWordGroups[groupName].filter(q=>recordFor({...q,source:groupName.startsWith("지연단어")?"지연단어":groupName}).done).length} 완료 · ${state.rounds[groupName]||0}회`;
+            row.append(check, name, count); list.appendChild(row);
+        });
+        updateGroupSummary();
+    }
+
+    // 폰에서 직접 json 백업 파일 열기 기능
+    function importBackupFile(event) {
+        const fileReader = new FileReader();
+        if (event.target.files[0]) {
+            fileReader.readAsText(event.target.files[0], "UTF-8");
+            fileReader.onload = function (e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    loadedWordGroups = imported; attachCustom();
+                    updateGroupSelectUI();
+                    alert("단어장 파일이 성공적으로 로드되었습니다!");
+                } catch (error) {
+                    alert("올바른 백업 파일(.json)이 아닙니다.");
+                }
+            }
+        }
+    }
+
+    function setDifficulty(diff, el) {
+        selectedDifficulty = diff;
+        document.querySelectorAll('.seat-card').forEach(c => c.classList.remove('selected'));
+        el.classList.add('selected');
+        updateGroupSummary();
+    }
+
+    function startFlight() {
+        activeRound = Number(document.getElementById('round').value); activeGroups = selectedGroupKeys(); phase = 0; sessionWeak = []; freeTime = document.getElementById('free-time').checked;
+        if(activeRound) selectedDifficulty='flashcard';
+        const wordBank = filterBank(selectedWordBank());
+        if (!wordBank.length) {
+            alert("단어 그룹을 하나 이상 선택해주세요.");
+            return;
+        }
+
+        if (selectedDifficulty === 'easy') {
+            currentQuestions = wordBank.filter(item => item.hasNumber === true);
+            if (currentQuestions.length === 0) currentQuestions = [...wordBank];
+        } else {
+            currentQuestions = [...wordBank];
+        }
+
+        if (document.getElementById('shuffle-groups').checked || activeRound===4) {
+            for (let i = currentQuestions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [currentQuestions[i], currentQuestions[j]] = [currentQuestions[j], currentQuestions[i]];
+            }
+        }
+        unlearnedQuestions = [];
+        currentIndex = 0;
+        timeLeft = selectedAirport.time * 60;
+
+        document.getElementById('total-q').textContent = currentQuestions.length;
+        document.getElementById('route-info').textContent = `ICN ➔ ${selectedAirport.code}`;
+
+        document.getElementById('setup-screen').classList.remove('active');
+        document.getElementById('quiz-screen').classList.add('active');
+
+        loadQuestion();
+        if(freeTime) document.getElementById("timer").textContent="자유 학습"; else startTimer();
+    }
+
+    function loadQuestion() {
+        stopPronunciation();
+        document.getElementById('pronunciation-status').textContent = '';
+        if (currentIndex >= currentQuestions.length) {
+            if(activeRound===3 && phase===0 && sessionWeak.length){phase=1; selectedDifficulty='normal'; currentQuestions=sessionWeak; currentIndex=0; document.getElementById('total-q').textContent=currentQuestions.length; loadQuestion(); return;}
+            endFlight(true); return;
+        }
+        saveSession();
+
+        document.getElementById('current-q').textContent = currentIndex + 1;
+        const current = currentQuestions[currentIndex];
+        
+        const inputArea = document.getElementById('input-area');
+        const choicesArea = document.getElementById('choices-area');
+        const flashcardActionArea = document.getElementById('flashcard-action-area');
+        document.getElementById('pronunciation-panel').style.display =
+            selectedDifficulty === 'flashcard' ? 'block' : 'none';
+        const allMeans = [...new Set([ ...currentQuestions, ...Object.values(loadedWordGroups).flat()].map(q => q.mean))];
+
+        if (selectedDifficulty === 'flashcard') {
+            inputArea.style.display = 'none';
+            choicesArea.style.display = 'none';
+            flashcardActionArea.style.display = 'grid';
+
+            isCardFlipped = false;
+            document.getElementById('q-word').textContent = current.word;
+            document.getElementById('q-hint').textContent = activeRound===1 ? current.mean : "👆 카드를 누르면 뜻이 나옵니다";
+        } else if (selectedDifficulty === 'easy') {
+            flashcardActionArea.style.display = 'none';
+            inputArea.style.display = 'block';
+            choicesArea.style.display = 'none';
+
+            let wordsArr = current.word.split(' ');
+            let displayedPhrase = "";
+            let hiddenTarget = "";
+
+            if (wordsArr.length > 1) {
+                hiddenTarget = wordsArr[wordsArr.length - 1];
+                wordsArr[wordsArr.length - 1] = "_____(빈칸)";
+                displayedPhrase = wordsArr.join(' ');
+            } else {
+                hiddenTarget = current.word;
+                displayedPhrase = "_____";
+            }
+
+            current.hiddenTarget = hiddenTarget;
+
+            document.getElementById('q-word').textContent = displayedPhrase;
+            document.getElementById('q-hint').textContent = `뜻: [ ${current.mean} ] (빈칸에 들어갈 단어 입력)`;
+            document.getElementById('user-answer').value = '';
+            document.getElementById('user-answer').placeholder = "빈칸에 들어갈 단어 입력";
+
+        } else if (selectedDifficulty === 'normal') {
+            flashcardActionArea.style.display = 'none';
+            inputArea.style.display = 'none';
+            choicesArea.style.display = 'grid';
+            document.getElementById('q-word').textContent = current.word;
+            document.getElementById('q-hint').textContent = "알맞은 뜻을 보기에서 고르세요";
+
+            let choices = [current.mean];
+            while(choices.length < Math.min(4, allMeans.length)) {
+                let randomMean = allMeans[Math.floor(Math.random() * allMeans.length)];
+                if(!choices.includes(randomMean)) choices.push(randomMean);
+            }
+            choices.sort(() => 0.5 - Math.random());
+
+            choicesArea.innerHTML = '';
+            choices.forEach(choice => {
+                const btn = document.createElement('button');
+                btn.className = 'choice-btn';
+                btn.textContent = choice;
+                btn.onclick = () => checkAnswer(choice, current.mean);
+                choicesArea.appendChild(btn);
+            });
+        } else {
+            flashcardActionArea.style.display = 'none';
+            inputArea.style.display = 'block';
+            choicesArea.style.display = 'none';
+            document.getElementById('q-word').textContent = current.word;
+            document.getElementById('q-hint').textContent = "단어/표현의 뜻을 직접 입력하세요";
+            document.getElementById('user-answer').value = '';
+            document.getElementById('user-answer').placeholder = "뜻을 입력하세요";
+        }
+    }
+
+    function handleCardClick() {
+        if (selectedDifficulty !== 'flashcard') return;
+        const current = currentQuestions[currentIndex];
+        isCardFlipped = !isCardFlipped;
+
+        if (isCardFlipped) {
+            document.getElementById('q-word').textContent = current.mean;
+            document.getElementById('q-hint').textContent = `💡 뜻 (영어 원문: ${current.word})`;
+        } else {
+            document.getElementById('q-word').textContent = current.word;
+            document.getElementById('q-hint').textContent = activeRound===1 ? current.mean : "👆 카드를 누르면 뜻이 나옵니다";
+        }
+    }
+
+    function markFlashcard(status) {
+        const current=currentQuestions[currentIndex];
+        if(activeRound!==1) rateWord(current,status,true); else rateWord(current,status,false);
+        if(status!=='known') sessionWeak.push(current);
+        currentIndex++; loadQuestion();
+    }
+
+    function submitAnswer() {
+        const userVal = document.getElementById('user-answer').value.trim().toLowerCase();
+        const current = currentQuestions[currentIndex];
+
+        if (selectedDifficulty === 'easy') {
+            const correctTarget = current.hiddenTarget.trim().toLowerCase();
+            if (userVal === correctTarget || userVal.includes(correctTarget)) {
+                currentIndex++;
+                loadQuestion();
+            } else {
+                if(!freeTime) timeLeft -= 30;
+                if (timeLeft < 0) timeLeft = 0;
+                updateTimerDisplay();
+                alert(`⚠️ 난기류 발생! 오답입니다. (정답: ${current.hiddenTarget}) 제한시간 30초가 차감됩니다.`);
+                currentIndex++;
+                if (!freeTime && timeLeft === 0) { endFlight(false); return; }
+                loadQuestion();
+            }
+        } else if (selectedDifficulty === 'hard') {
+            const correctMean = current.mean.trim();
+            const inputVal = document.getElementById('user-answer').value.trim();
+            if (inputVal !== "" && (correctMean.includes(inputVal) || inputVal.includes(correctMean))) {
+                currentIndex++;
+                loadQuestion();
+            } else {
+                if(!freeTime) timeLeft -= 30;
+                if (timeLeft < 0) timeLeft = 0;
+                updateTimerDisplay();
+                alert(`⚠️ 난기류 발생! 오답입니다. (정답: ${current.mean}) 제한시간 30초가 차감됩니다.`);
+                currentIndex++;
+                if (!freeTime && timeLeft === 0) { endFlight(false); return; }
+                loadQuestion();
+            }
+        }
+    }
+
+    function checkAnswer(userVal, correctVal) {
+        const current=currentQuestions[currentIndex]; const ok=userVal===correctVal;
+        if(!ok) rateWord(current,'unknown',false,true);
+        if(!ok){ if(!freeTime) timeLeft=Math.max(0,timeLeft-30); alert('정답: '+correctVal); }
+        currentIndex++; if(!freeTime && timeLeft===0) endFlight(false); else loadQuestion();
+    }
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            updateTimerDisplay();
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                endFlight(false);
+            }
+        }, 1000);
+    }
+
+    function updateTimerDisplay() {
+        if(freeTime){document.getElementById("timer").textContent="자유 학습";return;}
+        const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+        const s = (timeLeft % 60).toString().padStart(2, '0');
+        document.getElementById('timer').textContent = `${m}:${s}`;
+    }
+
+    function endFlight(success) {
+        if(success){if(activeRound) activeGroups.forEach(g=>state.rounds[g]=(state.rounds[g]||0)+1); state.session=null;} else saveSession();
+        persist();
+        stopPronunciation();
+        clearInterval(timerInterval);
+        stopSound();
+        document.getElementById('quiz-screen').classList.remove('active');
+        document.getElementById('result-screen').classList.add('active');
+        document.getElementById('result-desc').textContent = success ? 
+            `ICN에서 ${selectedAirport.code}(${selectedAirport.name})까지의 모든 학습을 완수했습니다!` : 
+            "연료(시간)가 소진되어 비행이 중단되었습니다. 다시 도전해 보세요!";
+    }
+
+    function toggleSound() {
+        const btn = document.getElementById('sound-btn');
+        if (!isSoundOn) {
+            try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const bufferSize = 2 * audioCtx.sampleRate;
+                const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const output = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
+
+                noiseNode = audioCtx.createBufferSource();
+                noiseNode.buffer = noiseBuffer;
+                noiseNode.loop = true;
+
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass'; filter.frequency.value = 350;
+                const gainNode = audioCtx.createGain(); gainNode.gain.value = 0.12;
+
+                noiseNode.connect(filter); filter.connect(gainNode); gainNode.connect(audioCtx.destination);
+                noiseNode.start(0);
+                isSoundOn = true;
+                btn.textContent = "🔇 기내 백색소음 끄기";
+                btn.classList.add('active');
+            } catch (e) { alert("오디오 재생 실패"); }
+        } else {
+            stopSound();
+            btn.textContent = "🔊 기내 백색소음 켜기";
+            btn.classList.remove('active');
+        }
+    }
+
+    function stopSound() {
+        if (noiseNode) { noiseNode.stop(); noiseNode.disconnect(); noiseNode = null; }
+        if (audioCtx) { audioCtx.close(); audioCtx = null; }
+        isSoundOn = false;
+    }
+
+    document.getElementById('user-answer').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') submitAnswer();
+    });
+
+    let profile='local', state=readState(), activeRound=0, activeGroups=[], phase=0, sessionWeak=[], freeTime=true;
+    function fresh(){return {records:{},rounds:{},custom:[],session:null};}
+    function readState(){try{return JSON.parse(localStorage.getItem('ff4:'+ (typeof profile==='undefined'?'local':profile)))||fresh()}catch(e){return fresh()}}
+    function persist(){try{localStorage.setItem('ff4:'+profile,JSON.stringify(state));}catch(e){document.getElementById('cloud-status').textContent='기기 저장 실패';} window.cloudSave?.(state); renderStats();}
+    function day(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());}
+    function wordKey(q){return JSON.stringify([q.source||'',q.word,q.mean]);}
+    function recordFor(q){return state.records[wordKey(q)]||{};}
+    function rateWord(q,status,recall,wrong=false){const key=wordKey(q), r=state.records[key]||{days:[],history:[],done:false}; const d=day(); if(status!=='known'){r.days=[];r.done=false;} else if(recall&&!r.days.includes(d)){r.days.push(d);} r.done=r.days.length>=3; r.status=status; r.wrong=wrong||(!recall&&r.wrong)||false; r.history.push({date:d,status,recall}); state.records[key]=r; persist();}
+    function filterBank(bank){let f=document.getElementById('filter').value, round=Number(document.getElementById('round').value); if(f==='all'&&round===4) f='weak'; if(f==='all'&&round===5) f='due'; return bank.filter(q=>{const r=recordFor(q);return f==='all'||(f==='weak'&&['weak','unknown'].includes(r.status))||(f==='unknown'&&r.status==='unknown')||(f==='wrong'&&r.wrong)||(f==='new'&&!r.status)||(f==='due'&&!r.done)||(f==='known'&&r.done);});}
+    function renderStats(){const r=Object.values(state.records);document.getElementById('stats').textContent=`암기 완료 ${r.filter(x=>x.done).length} · 헷갈림 ${r.filter(x=>x.status==='weak').length} · 모름 ${r.filter(x=>x.status==='unknown').length}`;}
+    function attachCustom(){loadedWordGroups['기출 추가 단어']=state.custom;}
+    function addWord(){const word=document.getElementById('new-word').value.trim(),mean=document.getElementById('new-mean').value.trim();if(!word||!mean)return alert('영어와 뜻을 입력해 주세요');const i=state.custom.findIndex(q=>q.word===word);const q={word,mean,hasNumber:false};if(i<0)state.custom.push(q);else state.custom[i]=q;attachCustom();persist();updateGroupSelectUI();}
+    function deleteWord(){const w=document.getElementById('new-word').value.trim();if(!w||!confirm('이 기출 단어를 삭제할까요?'))return;state.custom=state.custom.filter(q=>q.word!==w);attachCustom();persist();updateGroupSelectUI();}
+    function saveSession(){state.session={currentQuestions,currentIndex,selectedDifficulty,activeRound,activeGroups,phase,sessionWeak,freeTime,timeLeft,selectedAirport};persist();}
+    function pauseStudy(){saveSession();location.reload();}
+    function resumeStudy(){const x=state.session;if(!x)return alert('저장된 학습이 없습니다');({currentQuestions,currentIndex,selectedDifficulty,activeRound,activeGroups,phase,sessionWeak,freeTime,timeLeft,selectedAirport}=x);document.getElementById('setup-screen').classList.remove('active');document.getElementById('quiz-screen').classList.add('active');document.getElementById('total-q').textContent=currentQuestions.length;document.getElementById('route-info').textContent='ICN ➔ '+selectedAirport.code;loadQuestion();if(freeTime)document.getElementById('timer').textContent='자유 학습';else startTimer();}
+    function switchStudy(){selectedDifficulty=selectedDifficulty==='normal'?'flashcard':'normal';loadQuestion();}
+    function backupProgress(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}));a.download='focusflight-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+    async function restoreProgress(e){try{const x=JSON.parse(await e.target.files[0].text());if(!x.records||!x.rounds||!Array.isArray(x.custom))throw Error();if(!confirm('현재 기록을 백업 파일로 교체할까요?'))return;state=x;attachCustom();persist();updateGroupSelectUI();}catch(e){alert('올바른 기록 파일이 아닙니다');}}
+    window.ffProfile=(uid,data)=>{profile=uid||'local';state=data||readState();attachCustom();updateGroupSelectUI();renderStats();};
+    initApp();
+    renderStats();
+</script>
+
+<script type="module" src="firebase-sync.js"></script>
+</body>
+</html>
