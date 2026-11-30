@@ -285,15 +285,15 @@
 <body>
 
 <div class="app-container">
-    <div class="brand">✈️ FocusFlight V4</div>
+    <div class="brand">✈️ FocusFlight V5</div>
 
     <!-- Screen 1: 설정 화면 -->
     <div id="setup-screen" class="screen active">
         <h2 class="title">집중 비행 계획 수립</h2>
         <p class="desc">깃허브에서 단어장을 불러와 친구들과 실시간으로 공유됩니다.</p>
 
-        <div class="v4box"><div id="cloud-status">로컬 학습 모드</div><button class="btn btn-sub" id="login" onclick="window.cloudLogin?.()">Google 로그인</button><button class="btn btn-sub" onclick="window.cloudLogout?.()">로그아웃</button><button class="btn btn-sub" onclick="resumeStudy()">이전 학습 이어하기</button><button class="btn btn-sub" onclick="backupProgress()">기록 백업</button><button class="btn btn-sub" onclick="document.getElementById('progress-file').click()">기록 복원</button><input type="file" id="progress-file" hidden accept=".json" onchange="restoreProgress(event)"><p id="stats" style="margin-top:10px"></p></div>
-        <div class="form-group">
+        <div class="v4box"><div id="cloud-status">로컬 학습 모드</div><button class="btn btn-sub" id="login" onclick="window.cloudLogin?.()">Google 로그인</button><button class="btn btn-sub" onclick="window.cloudLogout?.()">로그아웃</button><button class="btn btn-sub" onclick="resumeStudy()">이전 학습 이어하기</button><button class="btn btn-sub" onclick="backupProgress()">기록 백업</button><button class="btn btn-sub" onclick="recovery5()">동기화 충돌 복구 백업 받기</button><button class="btn btn-sub" onclick="document.getElementById('progress-file').click()">기록 복원</button><input type="file" id="progress-file" hidden accept=".json" onchange="restoreProgress(event)"><p id="stats" style="margin-top:10px"></p></div>
+        <div class="v4box" id="v5dash"><h3>오늘의 학습 · LIVE</h3><div id="v5stats"></div><label>일일 단어 목표</label><input id="goal5" type="number" min="1" max="10000" value="820" onchange="settings5()"><label>시험일</label><input id="exam5" type="date" onchange="settings5()"><label class="order-row"><input id="auto5" type="checkbox" onchange="settings5()"> 발음 자동 재생 (미국식)</label><button class="btn" onclick="review5('due')">오늘의 자동 복습</button><button class="btn btn-sub" onclick="review5('hard')">반복 오답 집중 복습</button><button class="btn btn-sub" onclick="review5('new')">오늘 신규 학습 추천</button><small>신규 목표는 820개 기본값 · 복습은 별도</small><details><summary>세트별 진행률 및 최근 7일</summary><div id="groups5"></div><div id="trend5"></div></details><label>단어 검색</label><input id="search5" placeholder="영어 또는 뜻" oninput="search5()"><div id="searchresults5"></div><label>추가 학습 모드</label><select id="mode5"><option value="">기존 회독 / 모드</option><option value="part5">TOEIC Part 5 문맥형</option><option value="meaning_choice">영어 표현 선택 (전체 단어 은행)</option><option value="mixed">Part 5 + 뜻 선택 혼합</option><option value="listen">LC 발음 듣고 뜻 맞히기</option><option value="reverse">한글 보고 영어 떠올리기</option></select><small id="bank5">문제 은행 로딩 중</small></div><div class="form-group">
             <label>📂 단어 그룹 선택 (복수 선택 가능)</label>
             <div class="group-tools">
                 <button type="button" class="btn btn-sub" onclick="clearGroups()">선택 초기화</button>
@@ -346,7 +346,7 @@
             <div>진행: <span id="current-q">1</span> / <span id="total-q">0</span></div>
         </div>
 
-        <div class="timer-display" id="timer">15:00</div>
+        <div id="live5" style="color:#38bdf8;font-size:.82rem;margin:8px 0"></div><div class="timer-display" id="timer">15:00</div>
 
         <div class="quiz-card" id="card-box" onclick="handleCardClick()">
             <div class="quiz-word" id="q-word">Loading...</div>
@@ -381,14 +381,14 @@
 
         <div id="choices-area" class="choices-grid" style="display:none;"></div>
 
-        <button class="btn btn-sub" onclick="pauseStudy()">저장하고 나가기</button><button class="btn btn-sub" onclick="switchStudy()">카드 / 객관식 전환</button><button class="btn sound-btn" id="sound-btn" onclick="toggleSound()">🔊 기내 백색소음 켜기</button>
+        <button id="skip5" class="btn btn-sub" style="display:none" onclick="skip5()">다음 단어 (평가 없이 훑기)</button><button class="btn btn-sub" onclick="undo5()">← 이전 단어 / 평가 취소</button><div id="feedback5" style="white-space:pre-wrap"></div><button class="btn btn-sub" onclick="pauseStudy()">저장하고 나가기</button><button class="btn btn-sub" onclick="switchStudy()">카드 / 객관식 전환</button><button class="btn sound-btn" id="sound-btn" onclick="toggleSound()">🔊 기내 백색소음 켜기</button>
     </div>
 
     <!-- Screen 3: 결과 화면 -->
     <div id="result-screen" class="screen" style="text-align: center; padding: 20px 0;">
         <h2 class="title">🎉 목적지 안전 도착 완료!</h2>
         <p class="desc" id="result-desc" style="margin-bottom: 20px;"></p>
-        <button class="btn" onclick="location.reload()">새로운 비행 준비</button>
+        <button class="btn" onclick="finish5()">새로운 비행 준비</button>
     </div>
 </div>
 
@@ -543,7 +543,7 @@
             if (!response.ok) throw new Error('파일을 불러오지 못했습니다.');
             
             loadedWordGroups = await response.json(); attachCustom();
-            updateGroupSelectUI();
+            updateGroupSelectUI(); renderStats();
         } catch (error) {
             document.getElementById('group-select').textContent = '단어장 로드 실패 (파일 열기 사용 가능)';
         }
@@ -655,7 +655,7 @@
         stopPronunciation();
         document.getElementById('pronunciation-status').textContent = '';
         if (currentIndex >= currentQuestions.length) {
-            if(activeRound===3 && phase===0 && sessionWeak.length){phase=1; selectedDifficulty='normal'; currentQuestions=sessionWeak; currentIndex=0; document.getElementById('total-q').textContent=currentQuestions.length; loadQuestion(); return;}
+            if(activeRound===3 && phase===0 && sessionWeak.length){phase=1; undoStack5=[]; selectedDifficulty='normal'; currentQuestions=[...new Map(sessionWeak.map(q=>[wordKey(q),q])).values()]; currentIndex=0; document.getElementById('total-q').textContent=currentQuestions.length; loadQuestion(); return;}
             endFlight(true); return;
         }
         saveSession();
@@ -881,23 +881,54 @@
     function day(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul'}).format(new Date());}
     function wordKey(q){return JSON.stringify([q.source||'',q.word,q.mean]);}
     function recordFor(q){return state.records[wordKey(q)]||{};}
-    function rateWord(q,status,recall,wrong=false){const key=wordKey(q), r=state.records[key]||{days:[],history:[],done:false}; const d=day(); if(status!=='known'){r.days=[];r.done=false;} else if(recall&&!r.days.includes(d)){r.days.push(d);} r.done=r.days.length>=3; r.status=status; r.wrong=wrong||(!recall&&r.wrong)||false; r.history.push({date:d,status,recall}); state.records[key]=r; persist();}
+    function rateWord(q,status,recall,wrong=false){const key=wordKey(q), r=state.records[key]||{days:[],history:[],done:false}; const d=day(); if(status!=='known'){r.days=[];r.done=false;} else if(recall&&!r.days.includes(d)){r.days.push(d);} r.done=r.days.length>=3; r.status=status; r.wrong=wrong||(!recall&&r.wrong)||false; r.history.push({date:d,status,recall}); state.records[key]=r;}
     function filterBank(bank){let f=document.getElementById('filter').value, round=Number(document.getElementById('round').value); if(f==='all'&&round===4) f='weak'; if(f==='all'&&round===5) f='due'; return bank.filter(q=>{const r=recordFor(q);return f==='all'||(f==='weak'&&['weak','unknown'].includes(r.status))||(f==='unknown'&&r.status==='unknown')||(f==='wrong'&&r.wrong)||(f==='new'&&!r.status)||(f==='due'&&!r.done)||(f==='known'&&r.done);});}
     function renderStats(){const r=Object.values(state.records);document.getElementById('stats').textContent=`암기 완료 ${r.filter(x=>x.done).length} · 헷갈림 ${r.filter(x=>x.status==='weak').length} · 모름 ${r.filter(x=>x.status==='unknown').length}`;}
     function attachCustom(){loadedWordGroups['기출 추가 단어']=state.custom;}
     function addWord(){const word=document.getElementById('new-word').value.trim(),mean=document.getElementById('new-mean').value.trim();if(!word||!mean)return alert('영어와 뜻을 입력해 주세요');const i=state.custom.findIndex(q=>q.word===word);const q={word,mean,hasNumber:false};if(i<0)state.custom.push(q);else state.custom[i]=q;attachCustom();persist();updateGroupSelectUI();}
     function deleteWord(){const w=document.getElementById('new-word').value.trim();if(!w||!confirm('이 기출 단어를 삭제할까요?'))return;state.custom=state.custom.filter(q=>q.word!==w);attachCustom();persist();updateGroupSelectUI();}
-    function saveSession(){state.session={currentQuestions,currentIndex,selectedDifficulty,activeRound,activeGroups,phase,sessionWeak,freeTime,timeLeft,selectedAirport};persist();}
-    function pauseStudy(){saveSession();location.reload();}
+    function saveSession(){state.session={currentQuestions:currentQuestions.map(q=>q.questionType?{id:q.id,word:q.word,mean:q.mean,source:q.source,questionType:q.questionType}:q),currentIndex,selectedDifficulty,activeRound,activeGroups,phase,sessionWeak,freeTime,timeLeft,selectedAirport};}
+    async function pauseStudy(){saveSession();await window.cloudFlush?.();location.reload();}
     function resumeStudy(){const x=state.session;if(!x)return alert('저장된 학습이 없습니다');({currentQuestions,currentIndex,selectedDifficulty,activeRound,activeGroups,phase,sessionWeak,freeTime,timeLeft,selectedAirport}=x);document.getElementById('setup-screen').classList.remove('active');document.getElementById('quiz-screen').classList.add('active');document.getElementById('total-q').textContent=currentQuestions.length;document.getElementById('route-info').textContent='ICN ➔ '+selectedAirport.code;loadQuestion();if(freeTime)document.getElementById('timer').textContent='자유 학습';else startTimer();}
-    function switchStudy(){selectedDifficulty=selectedDifficulty==='normal'?'flashcard':'normal';loadQuestion();}
+    function switchStudy(){if(bankMode5)return alert('현재 추가 학습 모드에서는 전환할 수 없습니다.');selectedDifficulty=selectedDifficulty==='normal'?'flashcard':'normal';loadQuestion();}
     function backupProgress(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}));a.download='focusflight-progress.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
     async function restoreProgress(e){try{const x=JSON.parse(await e.target.files[0].text());if(!x.records||!x.rounds||!Array.isArray(x.custom))throw Error();if(!confirm('현재 기록을 백업 파일로 교체할까요?'))return;state=x;attachCustom();persist();updateGroupSelectUI();}catch(e){alert('올바른 기록 파일이 아닙니다');}}
     window.ffProfile=(uid,data)=>{profile=uid||'local';state=data||readState();attachCustom();updateGroupSelectUI();renderStats();};
+    // V5 extensions
+    let banks5=[], bankMode5='', undoStack5=[], started5=0, revealed5=0, lastTick5=Date.now(), activeSeconds5=0, pending5=false;
+    const $5=id=>document.getElementById(id);
+    function recovery5(){const raw=localStorage.getItem("ff5-recovery:"+profile);if(!raw)return alert("별도 복구 기록이 없습니다.");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([raw],{type:"application/json"}));a.download="focusflight-recovery.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+    function config5(){return state.settings5 ||= {goal:820,exam:'',auto:false};}
+    function settings5(){Object.assign(config5(),{goal:Math.max(1,Math.min(10000,Number($5('goal5').value)||820)),exam:$5('exam5').value,auto:$5('auto5').checked});persist();}
+    function all5(){return [...new Map(Object.entries(loadedWordGroups).filter(([g])=>!/^지연단어 SET /.test(g)).flatMap(([g,items])=>items.map(q=>({...q,source:g.startsWith('지연단어')?'지연단어':g}))).map(q=>[wordKey(q),q])).values()];}
+    function due5(r){return !!r.status && (r.next5||r.history?.at(-1)?.date||day())<=day();}
+    function plus5(n){const d=new Date(day()+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
+    function daily5(){return (state.daily5||={})[day()] ||= {keys:{},attempts:0,correct:0,tests:0,seconds:0,response:0,recalls:0};}
+    const oldRate5=rateWord;
+    rateWord=function(q,status,recall,wrong=false){const k=wordKey(q), before=state.records[k]?JSON.parse(JSON.stringify(state.records[k])):null;const elapsed=Math.min(60,Math.max(0,((revealed5||Date.now())-started5)/1000));undoStack5.push({index:currentIndex,phase,record:before?JSON.parse(JSON.stringify(before)):null,key:k,daily:JSON.parse(JSON.stringify(daily5())),weak:sessionWeak.slice()});oldRate5(q,status,recall,wrong);const r=state.records[k];r.updated5=Date.now();if(recall){r.fail5=(r.fail5||0)+(status==='known'?0:1);r.streak5=status==='known'?(r.lastRecall5===day()&&before?.status==='known'?(r.streak5||1):(r.streak5||0)+1):0;r.lastRecall5=day();r.next5=plus5(status==='unknown'?0:status==='weak'?1:[2,4,7,14,30][Math.min(4,r.streak5-1)]);r.response5=elapsed;}else if(!r.next5)r.next5=day();const d=daily5();d.keys[k]=1;d.attempts++;if(recall){d.response+=elapsed;d.recalls++;}if(['normal','easy','hard'].includes(selectedDifficulty)||bankMode5==='listen'||['part5','meaning_choice','mixed'].includes(bankMode5)){d.tests++;d.correct+=wrong?0:1;}persist();};
+    const oldStats5=renderStats;
+    renderStats=function(){oldStats5();const d=daily5(), all=all5(), rs=all.map(recordFor), c=config5();$5('v5stats').textContent=`오늘 ${Object.keys(d.keys).length}/${c.goal}개 · 반복 ${d.attempts}회 · 복습 ${rs.filter(due5).length}개 · 밀림 ${rs.filter(r=>r.status&&r.next5&&r.next5<day()).length}개 · 암기 완료 ${rs.filter(r=>r.done).length}/${all.length} · 정답률 ${d.tests?Math.round(100*d.correct/d.tests)+'%':'—'} · 평균 회상 ${d.recalls?(d.response/d.recalls).toFixed(1)+'초':'—'} · 공부 ${Math.floor(d.seconds/60)}분`+(c.exam?' · D-'+Math.round((Date.parse(c.exam)-Date.parse(day()))/86400000):'');$5('goal5').value=c.goal;$5('exam5').value=c.exam;$5('auto5').checked=c.auto;if($5('quiz-screen').classList.contains('active'))return;$5('groups5').textContent=Object.entries(loadedWordGroups).map(([g,qs])=>`${g}: ${qs.filter(q=>recordFor({...q,source:g.startsWith('지연단어')?'지연단어':g}).status).length}/${qs.length} · ${state.rounds[g]||0}회`).join('\n');$5('groups5').style.whiteSpace='pre-line';$5('trend5').textContent=Object.entries(state.daily5||{}).sort().slice(-7).map(([date,x])=>`${date} · ${Object.keys(x.keys).length}개 · ${Math.floor(x.seconds/60)}분 · ${x.tests?Math.round(x.correct/x.tests*100)+'%':'—'}`).join('\n');$5('trend5').style.whiteSpace='pre-line';};
+    function search5(){const t=$5('search5').value.toLowerCase().trim();$5('searchresults5').textContent=t?all5().filter(q=>(q.word+' '+q.mean).toLowerCase().includes(t)).slice(0,20).map(q=>{const r=recordFor(q);return `${q.word} — ${q.mean} | ${r.status||'미학습'} | 복습 ${r.next5||'—'} | 기록 ${r.history?.length||0}회`;}).join('\n'):'';$5('searchresults5').style.whiteSpace='pre-line';}
+    function launch5(qs,mode=''){if(!qs.length)return alert('해당 학습 대상이 없습니다.');bankMode5=mode;activeRound=2;activeGroups=[];phase=0;sessionWeak=[];undoStack5=[];freeTime=$5('free-time').checked;selectedDifficulty=mode==='listen'?'normal':'flashcard';currentQuestions=qs;currentIndex=0;timeLeft=selectedAirport.time*60;$5('total-q').textContent=qs.length;$5('route-info').textContent='ICN ➔ '+selectedAirport.code;$5('setup-screen').classList.remove('active');$5('quiz-screen').classList.add('active');loadQuestion();if(freeTime)$5('timer').textContent='자유 학습';else startTimer();}
+    function review5(kind){const a=all5().filter(q=>{const r=recordFor(q);return kind==='due'?due5(r):kind==='hard'?(r.fail5||r.history?.filter(h=>h.status!=='known').length||0)>=3:!r.status;});launch5(kind==='new'?a.slice(0,Math.max(0,config5().goal-Object.keys(daily5().keys).length)):a);}
+    const oldStart5=startFlight;
+    startFlight=function(){undoStack5=[];bankMode5=$5('mode5').value;if(['part5','meaning_choice','mixed'].includes(bankMode5)){const keys=selectedGroupKeys(), allowed=new Set(filterBank(selectedWordBank()).map(wordKey));let qs=banks5.filter(q=>allowed.has(wordKey(q))&&(bankMode5==='mixed'||q.questionType===bankMode5));if(bankMode5==='mixed'){const m=new Map();qs.sort((a,b)=>Number(a.questionType==='part5')-Number(b.questionType==='part5')).forEach(q=>m.set(wordKey(q),q));qs=[...m.values()];}if($5('shuffle-groups').checked)qs.sort(()=>Math.random()-.5);launch5(qs,bankMode5);return;}if(bankMode5==='listen'||bankMode5==='reverse'){launch5(filterBank(selectedWordBank()),bankMode5);return;}oldStart5();};
+    const oldLoad5=loadQuestion;
+    loadQuestion=function(){started5=Date.now();revealed5=0;pending5=false;$5('feedback5').textContent='';oldLoad5();if(currentIndex>=currentQuestions.length||!$5('quiz-screen').classList.contains('active'))return;const q=currentQuestions[currentIndex];$5('skip5').style.display=activeRound===1&&selectedDifficulty==='flashcard'?'block':'none';if(q.questionType&&['part5','meaning_choice','mixed'].includes(bankMode5)){$5('q-word').textContent=q.stem;$5('q-hint').textContent=q.questionType==='part5'?'문맥에 맞는 표현 선택':'뜻에 맞는 영어 표현 선택';$5('flashcard-action-area').style.display='none';$5('pronunciation-panel').style.display='none';$5('choices-area').style.display='grid';$5('choices-area').replaceChildren();q.choices.map((v,i)=>({v,i})).sort(()=>Math.random()-.5).forEach(({v,i})=>{const b=document.createElement('button');b.className='choice-btn';b.textContent=v;b.onclick=()=>{if(pending5)return;pending5=true;rateWord(q,i===q.answerIndex?'known':'unknown',true,i!==q.answerIndex);$5('feedback5').textContent=(i===q.answerIndex?'정답':'오답')+' · '+q.choices[q.answerIndex]+'\n'+q.choices.map((x,j)=>x+' : '+q.choiceMeanings[j]).join('\n')+'\n'+q.tip;const next=document.createElement('button');next.className='btn';next.textContent='다음 문제';next.onclick=()=>{currentIndex++;loadQuestion();};$5('feedback5').append(next);};$5('choices-area').append(b);});}else if(bankMode5==='listen'){$5('q-word').textContent='🔊 발음을 듣고 뜻을 선택하세요';$5('pronunciation-panel').style.display='block';speakCurrentWord('en-US');}else if(bankMode5==='reverse'){$5('q-word').textContent=q.mean;$5('q-hint').textContent='영어 표현을 떠올리세요';}else if(config5().auto&&selectedDifficulty==='flashcard')speakCurrentWord('en-US');};
+    const oldFlip5=handleCardClick;handleCardClick=function(){if(!revealed5)revealed5=Date.now();if(bankMode5==='reverse'){isCardFlipped=!isCardFlipped;$5('q-word').textContent=isCardFlipped?currentQuestions[currentIndex].word:currentQuestions[currentIndex].mean;return;}if(!currentQuestions[currentIndex]?.questionType)oldFlip5();};
+    checkAnswer=function(userVal,correctVal){const ok=userVal===correctVal;rateWord(currentQuestions[currentIndex],ok?'known':'unknown',true,!ok);if(!ok){if(!freeTime)timeLeft=Math.max(0,timeLeft-30);alert('정답: '+correctVal);}currentIndex++;if(!freeTime&&timeLeft===0)endFlight(false);else loadQuestion();};
+    async function finish5(){await window.cloudFlush?.();location.reload();}
+    function skip5(){if(activeRound!==1)return;const q=currentQuestions[currentIndex];const d=daily5();d.keys[wordKey(q)]=1;d.attempts++;currentIndex++;loadQuestion();}
+    function undo5(){const u=undoStack5.at(-1);if(!u||u.phase!==phase)return alert('이 단계에서 취소할 평가가 없습니다.');undoStack5.pop();if(u.record)state.records[u.key]=u.record;else delete state.records[u.key];state.daily5[day()]=u.daily;sessionWeak=u.weak;currentIndex=u.index;persist();loadQuestion();}
+    submitAnswer=function(){const q=currentQuestions[currentIndex], input=$5('user-answer').value.trim();if(!input)return;const target=selectedDifficulty==='easy'?q.hiddenTarget:q.mean;const norm=x=>String(x).trim().toLowerCase().replace(/\s+/g,' ');const ok=norm(input)===norm(target)||(selectedDifficulty==='hard'&&target.split(/[·,;／]/).some(v=>norm(v)===norm(input)));rateWord(q,ok?'known':'unknown',true,!ok);if(!ok){if(!freeTime)timeLeft=Math.max(0,timeLeft-30);alert('정답: '+target);}currentIndex++;if(!freeTime&&timeLeft===0)endFlight(false);else loadQuestion();};
+    const oldSave5=saveSession;saveSession=function(){oldSave5();state.session.bankMode5=bankMode5;persist();};const oldResume5=resumeStudy;resumeStudy=function(){if(state.session?.currentQuestions?.some(q=>q.questionType&&!q.choices)){if(!banks5.length)return alert('문제 은행 로딩 후 다시 시도하세요.');const m=new Map(banks5.map(q=>[q.id,q]));if(state.session.currentQuestions.some(q=>q.questionType&&!m.has(q.id)))return alert('저장된 문항을 찾을 수 없습니다.');state.session.currentQuestions=state.session.currentQuestions.map(q=>q.questionType?m.get(q.id):q);}bankMode5=state.session?.bankMode5||'';undoStack5=[];oldResume5();};
+    document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)||!$5('quiz-screen').classList.contains('active'))return;const k=e.key.toLowerCase();if(k==='arrowleft'){e.preventDefault();undo5();}else if(k==='u'||k==='b')speakCurrentWord(k==='u'?'en-US':'en-GB');else if(selectedDifficulty==='flashcard'&&!currentQuestions[currentIndex]?.questionType){if(k===' '){e.preventDefault();handleCardClick();}else if(['1','2','3'].includes(k))markFlashcard(['unknown','weak','known'][Number(k)-1]);}});
+    setInterval(()=>{const now=Date.now(),dt=Math.min(2,(now-lastTick5)/1000);lastTick5=now;if(!$5('quiz-screen').classList.contains('active')||document.hidden)return;if(now-started5<120000){daily5().seconds+=dt;activeSeconds5+=dt;}const d=daily5();$5('live5').textContent=`오늘 ${Object.keys(d.keys).length}/${config5().goal} · ${Math.floor(d.seconds/60)}분 · 현재 ${Math.floor((now-started5)/1000)}초`;if(activeSeconds5>=30){activeSeconds5=0;persist();}},1000);
+    Promise.all(['questions_part5.json','questions_vocab_all.json'].map(async f=>{const r=await fetch(f);if(!r.ok)throw Error(f);return r.json();})).then(a=>{banks5=a.flat().map(q=>({...q,source:q.source==='지연단어'?'지연단어':q.group}));$5('bank5').textContent=`문맥형 ${a[0].length} · 전체 뜻 선택 ${a[1].length} (초안)`;}).catch(()=>$5('bank5').textContent='문제 은행 로드 실패 · 기존 학습 가능');
     initApp();
     renderStats();
 </script>
 
-<script type="module" src="firebase-sync.js?v=20261130-loginfix1"></script>
+<script type="module" src="firebase-sync.js?v=20261130-v5"></script>
 </body>
 </html>
