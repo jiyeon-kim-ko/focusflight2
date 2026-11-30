@@ -439,16 +439,21 @@
         if (!item || !item.word) return;
         stopPronunciation();
         refreshSpeechVoices();
-        const utterance = new SpeechSynthesisUtterance(String(item.word));
+        // 화면의 원본 번호는 유지하고 발음에서만 단어 앞 번호를 제거합니다.
+        const spokenText = String(item.word).replace(/^\s*(?:\d+\s*[.)、:：]\s*)+/, '').trim();
+        if (!spokenText) return;
+        const utterance = new SpeechSynthesisUtterance(spokenText);
         utterance.lang = locale;
         utterance.rate = 0.88;
         utterance.pitch = 1;
         // 요청한 국가의 음성을 우선 선택하고, 없으면 브라우저 기본 음성을 사용합니다.
         const regionalVoices = availableSpeechVoices.filter(v => v.lang.toLowerCase().replace('_','-') === locale.toLowerCase());
-        const preferred = regionalVoices.find(v => /natural|neural|premium|enhanced/i.test(v.name)) || regionalVoices[0];
+        const preferred = regionalVoices.find(v => /natural|neural|premium|enhanced/i.test(v.name))
+            || regionalVoices.find(v => /google/i.test(v.name))
+            || regionalVoices[0];
         if (preferred) utterance.voice = preferred;
         const label = locale === 'en-GB' ? '영국식' : '미국식';
-        status.textContent = preferred ? `🔊 ${label} 발음 재생 중` : `🔊 ${label} 음성을 요청했습니다 (기기 기본 음성으로 재생될 수 있음)`;
+        status.textContent = preferred ? `🔊 ${label} 발음 재생 중 (${preferred.name})` : `🔊 ${label} 음성을 요청했습니다 (기기 기본 음성으로 재생될 수 있음)`;
         utterance.onerror = (event) => {
             if (event.error !== 'canceled' && event.error !== 'interrupted') {
                 status.textContent = '음성 재생 실패: 브라우저의 영어 음성 설정을 확인해주세요.';
