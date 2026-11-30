@@ -1,12 +1,17 @@
 // Firebase Console > 프로젝트 설정 > 내 앱 > 웹 앱 구성
 const firebaseConfig = {
-  apiKey: "", authDomain: "", projectId: "", appId: ""
+  apiKey: "AIzaSyBR-rPDqD99Gh2BcfudD5ZKDwCFx99DOpk",
+  authDomain: "focusflight-a9f29.firebaseapp.com",
+  projectId: "focusflight-a9f29",
+  storageBucket: "focusflight-a9f29.firebasestorage.app",
+  messagingSenderId: "204249966546",
+  appId: "1:204249966546:web:51a7c071749784c2be8a0b"
 };
 const status = text => document.getElementById('cloud-status').textContent=text;
 if(!firebaseConfig.apiKey){window.cloudLogin=()=>alert('firebase-sync.js에 Firebase 설정을 입력하세요.');}
 else {
 try {
-const base='https://www.gstatic.com/firebasejs/10.14.1/';
+const base='https://www.gstatic.com/firebasejs/13.4.0/';
 const {initializeApp}=await import(base+'firebase-app.js');
 const {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged}=await import(base+'firebase-auth.js');
 const {getFirestore,doc,getDoc,setDoc}=await import(base+'firebase-firestore.js');
