@@ -359,6 +359,12 @@
                 <button type="button" class="pronunciation-btn" onclick="speakCurrentWord('en-US')">🇺🇸 미국식 발음 🔊</button>
                 <button type="button" class="pronunciation-btn" onclick="speakCurrentWord('en-GB')">🇬🇧 영국식 발음 🔊</button>
             </div>
+            <details style="margin-top:8px;font-size:.8rem;color:#94a3b8">
+                <summary style="cursor:pointer">발음 음성 및 속도 설정</summary>
+                <label for="voice-us" style="margin-top:8px">미국식 음성</label><select id="voice-us" onchange="saveVoiceOptions()"></select>
+                <label for="voice-gb" style="margin-top:8px">영국식 음성</label><select id="voice-gb" onchange="saveVoiceOptions()"></select>
+                <label for="voice-rate" style="margin-top:8px">발음 속도</label><select id="voice-rate" onchange="saveVoiceOptions()"><option value="1">1.0 정상 속도</option><option value="0.88">0.88 이전 속도</option><option value="0.95">0.95 약간 느리게</option><option value="1.1">1.1 약간 빠르게</option></select>
+            </details>
             <p class="pronunciation-status" id="pronunciation-status" role="status" aria-live="polite"></p>
         </div>
 
@@ -413,11 +419,33 @@
     let audioCtx = null, noiseNode = null, isSoundOn = false;
     let isCardFlipped = false;
     let availableSpeechVoices = [];
+    let cabinGain = null, activeUtterance = null;
+    let voiceOptions = {};
+    try { voiceOptions = JSON.parse(localStorage.getItem('ff-voice-options') || '{}') || {}; } catch (_) {}
+    document.getElementById('voice-rate').value = ['1','0.88','0.95','1.1'].includes(voiceOptions.rate) ? voiceOptions.rate : '1';
+    function saveVoiceOptions() {
+        voiceOptions = {us:document.getElementById('voice-us').value, gb:document.getElementById('voice-gb').value, rate:document.getElementById('voice-rate').value};
+        try { localStorage.setItem('ff-voice-options',JSON.stringify(voiceOptions)); } catch (_) {}
+    }
+    function regional(locale) { return availableSpeechVoices.filter(v => v.lang.toLowerCase().replace('_','-') === locale.toLowerCase()); }
+    function populateVoiceOptions() {
+        for (const [id,locale,key] of [['voice-us','en-US','us'],['voice-gb','en-GB','gb']]) {
+            const select = document.getElementById(id);
+            const wanted = voiceOptions[key] || '';
+            select.replaceChildren(new Option('자동 (처음 버전 방식)', ''));
+            regional(locale).forEach(v => select.add(new Option(v.name, v.voiceURI)));
+            if (Array.from(select.options).some(o=>o.value===wanted)) select.value=wanted;
+        }
+    }
+    function muteCabin(muted) {
+        if (cabinGain && audioCtx) cabinGain.gain.setValueAtTime(muted ? 0 : 0.12, audioCtx.currentTime);
+    }
 
     // 브라우저/운영체제에 설치된 TTS 음성을 가져옵니다.
     function refreshSpeechVoices() {
         if ('speechSynthesis' in window) {
             availableSpeechVoices = window.speechSynthesis.getVoices();
+            populateVoiceOptions();
         }
     }
     if ('speechSynthesis' in window) {
@@ -426,7 +454,9 @@
     }
 
     function stopPronunciation() {
+        activeUtterance = null;
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        muteCabin(false);
     }
 
     function speakCurrentWord(locale) {
@@ -444,22 +474,32 @@
         if (!spokenText) return;
         const utterance = new SpeechSynthesisUtterance(spokenText);
         utterance.lang = locale;
-        utterance.rate = 0.88;
+        utterance.rate = Number(document.getElementById('voice-rate').value) || 1;
+        utterance.volume = 1;
         utterance.pitch = 1;
         // 요청한 국가의 음성을 우선 선택하고, 없으면 브라우저 기본 음성을 사용합니다.
-        const regionalVoices = availableSpeechVoices.filter(v => v.lang.toLowerCase().replace('_','-') === locale.toLowerCase());
-        const preferred = regionalVoices.find(v => /natural|neural|premium|enhanced/i.test(v.name))
-            || regionalVoices.find(v => /google/i.test(v.name))
+        const regionalVoices = regional(locale);
+        const selectedURI = document.getElementById(locale === 'en-GB' ? 'voice-gb' : 'voice-us').value;
+        const preferred = regionalVoices.find(v => v.voiceURI === selectedURI)
+            || regionalVoices.find(v => /natural|neural|premium|enhanced/i.test(v.name))
             || regionalVoices[0];
         if (preferred) utterance.voice = preferred;
         const label = locale === 'en-GB' ? '영국식' : '미국식';
         status.textContent = preferred ? `🔊 ${label} 발음 재생 중 (${preferred.name})` : `🔊 ${label} 음성을 요청했습니다 (기기 기본 음성으로 재생될 수 있음)`;
-        utterance.onerror = (event) => {
-            if (event.error !== 'canceled' && event.error !== 'interrupted') {
-                status.textContent = '음성 재생 실패: 브라우저의 영어 음성 설정을 확인해주세요.';
-            }
+        activeUtterance = utterance;
+        muteCabin(true);
+        utterance.onend = () => {
+            if (activeUtterance !== utterance) return;
+            activeUtterance = null; muteCabin(false);
+            status.textContent = `${label} · ${preferred ? preferred.name : '기본 음성'} · ${utterance.rate}배`;
         };
-        window.speechSynthesis.speak(utterance);
+        utterance.onerror = (event) => {
+            if (activeUtterance !== utterance) return;
+            activeUtterance = null; muteCabin(false);
+            if (event.error !== 'canceled' && event.error !== 'interrupted') status.textContent = '음성 재생 실패: ' + event.error;
+        };
+        try { window.speechSynthesis.speak(utterance); } catch (e) { activeUtterance = null; muteCabin(false); status.textContent = '음성 재생 실패'; }
+
     }
 
     function initApp() {
@@ -808,7 +848,7 @@
 
                 const filter = audioCtx.createBiquadFilter();
                 filter.type = 'lowpass'; filter.frequency.value = 350;
-                const gainNode = audioCtx.createGain(); gainNode.gain.value = 0.12;
+                const gainNode = audioCtx.createGain(); cabinGain = gainNode; gainNode.gain.value = activeUtterance ? 0 : 0.12;
 
                 noiseNode.connect(filter); filter.connect(gainNode); gainNode.connect(audioCtx.destination);
                 noiseNode.start(0);
@@ -824,6 +864,7 @@
     }
 
     function stopSound() {
+        cabinGain = null;
         if (noiseNode) { noiseNode.stop(); noiseNode.disconnect(); noiseNode = null; }
         if (audioCtx) { audioCtx.close(); audioCtx = null; }
         isSoundOn = false;
