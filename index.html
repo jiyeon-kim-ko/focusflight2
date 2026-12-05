@@ -285,21 +285,22 @@
 <body>
 
 <div class="app-container">
-    <div class="brand">✈️ FocusFlight V5</div>
+    <div class="brand">✈️ FocusFlight V6.1</div>
 
     <!-- Screen 1: 설정 화면 -->
     <div id="setup-screen" class="screen active">
         <h2 class="title">집중 비행 계획 수립</h2>
-        <p class="desc">깃허브에서 단어장을 불러와 친구들과 실시간으로 공유됩니다.</p>
+        <p class="desc">기본 단어장과 내 JSON 추가 단어장을 함께 학습합니다.</p>
 
         <div class="v4box"><div id="cloud-status">로컬 학습 모드</div><button class="btn btn-sub" id="login" onclick="window.cloudLogin?.()">Google 로그인</button><button class="btn btn-sub" onclick="window.cloudLogout?.()">로그아웃</button><button class="btn btn-sub" onclick="resumeStudy()">이전 학습 이어하기</button><button class="btn btn-sub" onclick="backupProgress()">기록 백업</button><button class="btn btn-sub" onclick="recovery5()">동기화 충돌 복구 백업 받기</button><button class="btn btn-sub" onclick="document.getElementById('progress-file').click()">기록 복원</button><input type="file" id="progress-file" hidden accept=".json" onchange="restoreProgress(event)"><p id="stats" style="margin-top:10px"></p></div>
         <div class="v4box" id="v5dash"><h3>오늘의 학습 · LIVE · V6</h3><div id="dash6"></div><details><summary>최근 7일 학습 그래프</summary><div id="chart6"></div></details><button class="btn btn-sub" onclick="adaptiveReview6()">맞춤 난이도 자동 복습</button><button class="btn btn-sub" onclick="bookmarks6()">북마크 문제 복습</button><div id="v5stats"></div><label>일일 단어 목표</label><input id="goal5" type="number" min="1" max="10000" value="820" onchange="settings5()"><label>시험일</label><input id="exam5" type="date" onchange="settings5()"><label class="order-row"><input id="auto5" type="checkbox" onchange="settings5()"> 발음 자동 재생 (미국식)</label><button class="btn" onclick="review5('due')">오늘의 자동 복습</button><button class="btn btn-sub" onclick="review5('hard')">반복 오답 집중 복습</button><button class="btn btn-sub" onclick="review5('new')">오늘 신규 학습 추천</button><small>신규 목표는 820개 기본값 · 복습은 별도</small><details><summary>세트별 진행률 및 최근 7일</summary><div id="groups5"></div><div id="trend5"></div></details><label>단어 검색</label><input id="search5" placeholder="영어 또는 뜻" oninput="search5()"><div id="searchresults5"></div><label>추가 학습 모드</label><select id="mode5"><option value="">기존 회독 / 모드</option><option value="part5">TOEIC Part 5 문맥형</option><option value="meaning_choice">영어 표현 선택 (전체 단어 은행)</option><option value="mixed">Part 5 + 뜻 선택 혼합</option><option value="listen">LC 발음 듣고 뜻 맞히기</option><option value="reverse">한글 보고 영어 떠올리기</option><option value="adaptive6">V6 맞춤 난이도</option><option value="context6">V6 문맥형 직접 입력</option><option value="dictation6">V6 문장 받아쓰기</option><option value="keyword6">V6 핵심 표현 받아쓰기</option></select><small id="bank5">문제 은행 로딩 중</small></div><div class="form-group">
             <label>📂 단어 그룹 선택 (복수 선택 가능)</label>
             <div class="group-tools">
                 <button type="button" class="btn btn-sub" onclick="clearGroups()">선택 초기화</button>
-                <button type="button" class="btn btn-sub" onclick="document.getElementById('import-file').click()">📂 파일 열기</button>
+                <button type="button" class="btn btn-sub" onclick="document.getElementById('import-file').click()">＋ 단어 JSON 추가</button>
                 <input type="file" id="import-file" style="display:none" accept=".json" onchange="importBackupFile(event)">
             </div>
+            <p id="import-status61" role="status" aria-live="polite" class="group-summary">기존 세트 유지 · 추가 단어는 현재 계정의 학습 기록에 저장</p>
             <div id="group-select" class="group-list">단어장 불러오는 중...</div>
             <div id="group-summary" class="group-summary" aria-live="polite">선택 0개 그룹 · 0개 단어</div>
             <label class="order-row"><input type="checkbox" id="shuffle-groups"> 선택한 단어 랜덤 섞기</label>
@@ -411,6 +412,7 @@
     let selectedAirport = airports[1];
     let selectedDifficulty = 'flashcard';
     let loadedWordGroups = {};
+    let baseWordGroups61 = {};
     let currentQuestions = [];
     let unlearnedQuestions = [];
     let currentIndex = 0;
@@ -543,10 +545,10 @@
             }
             if (!response.ok) throw new Error('파일을 불러오지 못했습니다.');
             
-            loadedWordGroups = await response.json(); attachCustom();
+            baseWordGroups61 = await response.json(); attachCustom();
             updateGroupSelectUI(); renderStats();
         } catch (error) {
-            document.getElementById('group-select').textContent = '단어장 로드 실패 (파일 열기 사용 가능)';
+            attachCustom(); updateGroupSelectUI(); renderStats(); document.getElementById('import-status61').textContent = '기본 단어장 로드 실패 · 저장된 추가 단어는 학습 가능합니다.';
         }
     }
 
@@ -592,21 +594,54 @@
     }
 
     // 폰에서 직접 json 백업 파일 열기 기능
-    function importBackupFile(event) {
-        const fileReader = new FileReader();
-        if (event.target.files[0]) {
-            fileReader.readAsText(event.target.files[0], "UTF-8");
-            fileReader.onload = function (e) {
-                try {
-                    const imported = JSON.parse(e.target.result);
-                    loadedWordGroups = imported; attachCustom();
-                    updateGroupSelectUI();
-                    alert("단어장 파일이 성공적으로 로드되었습니다!");
-                } catch (error) {
-                    alert("올바른 백업 파일(.json)이 아닙니다.");
-                }
+    // V6.1: additive, account-scoped word import; no changes to existing record keys.
+    const importKey61 = q => JSON.stringify([String(q.word).replace(/^\s*\d+\s*[.)、:：]\s*/, '').trim().toLowerCase().replace(/\s+/g,' '),String(q.mean).trim().replace(/\s+/g,' ')]);
+    function parseImport61(data) {
+        let groups;
+        if (data && data.schema === 'errorlab-import-v1' && Array.isArray(data.records)) {
+            if (!data.records.length || data.records.some(q=>q.kind!=='words')) throw Error('단어 전용 Error Lab JSON만 지원합니다.');
+            groups={'Error Lab 추가 단어':data.records.map(q=>({word:q.title,mean:q.mean,hasNumber:false}))};
+        } else if (Array.isArray(data)) groups={'JSON 추가 단어':data};
+        else if (data && typeof data==='object' && !data.schema) groups=data;
+        else throw Error('지원하지 않는 단어장 형식입니다.');
+        const rows=[];
+        for (const [group,items] of Object.entries(groups)) {
+            if (!group.trim() || ['__proto__','prototype','constructor'].includes(group) || !Array.isArray(items)) throw Error('잘못된 그룹: '+group);
+            for (const q of items) {
+                if (!q || typeof q.word!=='string'||typeof q.mean!=='string'||!q.word.trim()||!q.mean.trim()) throw Error('영어 또는 뜻 누락: '+group);
+                rows.push({word:q.word.trim(),mean:q.mean.trim(),hasNumber:q.hasNumber===true, ...(typeof q.originalRawNum==='string'?{originalRawNum:q.originalRawNum}:{}),importGroup61:group});
             }
         }
+        if(!rows.length)throw Error('등록할 단어가 없습니다.');
+        return rows;
+    }
+    function planImport61(rows,bank) {
+        const seen=new Map(Object.entries(bank).map(([g,qs])=>[g,new Set(qs.map(importKey61))]));
+        const added=[]; let duplicates=0;
+        for(const q of rows){const g=q.importGroup61;if(!seen.has(g))seen.set(g,new Set());const k=importKey61(q);if(seen.get(g).has(k)){duplicates++;continue;}seen.get(g).add(k);added.push(q);}
+        return {added,duplicates};
+    }
+    async function importBackupFile(event) {
+        const input=event.target,file=input.files?.[0], owner=profile, originalState=state, status=document.getElementById('import-status61');
+        if(!file)return;
+        input.disabled=true;
+        try {
+            const rows=parseImport61(JSON.parse((await file.text()).replace(/^\uFEFF/,'')));
+            if(profile!==owner||state!==originalState)throw Error('계정이 변경되었습니다. 다시 선택해 주세요.');
+            const {added,duplicates}=planImport61(rows,loadedWordGroups);
+            if(!added.length){status.textContent=`추가 없음 · 중복 ${duplicates}개`;return;}
+            const groups=[...new Set(added.map(q=>q.importGroup61))];
+            if(!confirm(`신규 ${added.length}개 · 중복 ${duplicates}개 제외\n그룹: ${groups.join(', ')}\n기존 단어와 학습 기록을 유지하고 추가할까요?`)){status.textContent='등록 취소';return;}
+            if(profile!==owner||state!==originalState)throw Error('계정이 변경되었습니다. 다시 선택해 주세요.');
+            const prior=state.custom;
+            state.custom=[...prior,...added];
+            try{localStorage.setItem('ff4:'+profile,JSON.stringify(state));}catch(e){state.custom=prior;throw Error('기기 저장 공간 부족 또는 저장 권한 오류');}
+            const selected=selectedGroupKeys(); attachCustom(); persist(); updateGroupSelectUI();
+            document.querySelectorAll('#group-select input').forEach(el=>el.checked=selected.includes(el.value)||groups.includes(el.value));updateGroupSummary();
+            status.textContent=`등록 완료: 신규 ${added.length}개 · 중복 ${duplicates}개 제외 · ${groups.length}개 그룹 (기기 저장 완료, 클라우드는 상단 상태 확인)`;
+            await window.cloudFlush?.();
+        } catch(e){status.textContent='등록 실패: '+e.message;}
+        finally{input.value='';input.disabled=false;}
     }
 
     function setDifficulty(diff, el) {
@@ -885,9 +920,13 @@
     function rateWord(q,status,recall,wrong=false){const key=wordKey(q), r=state.records[key]||{days:[],history:[],done:false}; const d=day(); if(status!=='known'){r.days=[];r.done=false;} else if(recall&&!r.days.includes(d)){r.days.push(d);} r.done=r.days.length>=3; r.status=status; r.wrong=wrong||(!recall&&r.wrong)||false; r.history.push({date:d,status,recall}); state.records[key]=r;}
     function filterBank(bank){let f=document.getElementById('filter').value, round=Number(document.getElementById('round').value); if(f==='all'&&round===4) f='weak'; if(f==='all'&&round===5) f='due'; return bank.filter(q=>{const r=recordFor(q);return f==='all'||(f==='weak'&&['weak','unknown'].includes(r.status))||(f==='unknown'&&r.status==='unknown')||(f==='wrong'&&r.wrong)||(f==='new'&&!r.status)||(f==='due'&&!r.done)||(f==='known'&&r.done);});}
     function renderStats(){const r=Object.values(state.records);document.getElementById('stats').textContent=`암기 완료 ${r.filter(x=>x.done).length} · 헷갈림 ${r.filter(x=>x.status==='weak').length} · 모름 ${r.filter(x=>x.status==='unknown').length}`;}
-    function attachCustom(){loadedWordGroups['기출 추가 단어']=state.custom;}
-    function addWord(){const word=document.getElementById('new-word').value.trim(),mean=document.getElementById('new-mean').value.trim();if(!word||!mean)return alert('영어와 뜻을 입력해 주세요');const i=state.custom.findIndex(q=>q.word===word);const q={word,mean,hasNumber:false};if(i<0)state.custom.push(q);else state.custom[i]=q;attachCustom();persist();updateGroupSelectUI();}
-    function deleteWord(){const w=document.getElementById('new-word').value.trim();if(!w||!confirm('이 기출 단어를 삭제할까요?'))return;state.custom=state.custom.filter(q=>q.word!==w);attachCustom();persist();updateGroupSelectUI();}
+    function attachCustom(){
+        loadedWordGroups=Object.assign(Object.create(null),Object.fromEntries(Object.entries(baseWordGroups61).map(([g,qs])=>[g,[...qs]])));
+        loadedWordGroups['기출 추가 단어'] ||= [];
+        for(const q of state.custom||[]){const g=q.importGroup61||'기출 추가 단어';if(!loadedWordGroups[g])loadedWordGroups[g]=[];if(!loadedWordGroups[g].some(x=>importKey61(x)===importKey61(q)))loadedWordGroups[g].push(q);}
+    }
+    function addWord(){const word=document.getElementById('new-word').value.trim(),mean=document.getElementById('new-mean').value.trim();if(!word||!mean)return alert('영어와 뜻을 입력해 주세요');const i=state.custom.findIndex(q=>!q.importGroup61&&q.word===word);const q={word,mean,hasNumber:false};if(i<0)state.custom.push(q);else state.custom[i]=q;attachCustom();persist();updateGroupSelectUI();}
+    function deleteWord(){const w=document.getElementById('new-word').value.trim();if(!w||!confirm('이 기출 단어를 삭제할까요?'))return;state.custom=state.custom.filter(q=>q.importGroup61||q.word!==w);attachCustom();persist();updateGroupSelectUI();}
     function saveSession(){state.session={currentQuestions:currentQuestions.map(q=>q.questionType?{id:q.id,word:q.word,mean:q.mean,source:q.source,questionType:q.questionType}:q),currentIndex,selectedDifficulty,activeRound,activeGroups,phase,sessionWeak,freeTime,timeLeft,selectedAirport};}
     async function pauseStudy(){saveSession();await window.cloudFlush?.();location.reload();}
     function resumeStudy(){const x=state.session;if(!x)return alert('저장된 학습이 없습니다');({currentQuestions,currentIndex,selectedDifficulty,activeRound,activeGroups,phase,sessionWeak,freeTime,timeLeft,selectedAirport}=x);document.getElementById('setup-screen').classList.remove('active');document.getElementById('quiz-screen').classList.add('active');document.getElementById('total-q').textContent=currentQuestions.length;document.getElementById('route-info').textContent='ICN ➔ '+selectedAirport.code;loadQuestion();if(freeTime)document.getElementById('timer').textContent='자유 학습';else startTimer();}
