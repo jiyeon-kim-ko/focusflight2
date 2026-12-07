@@ -285,7 +285,7 @@
 <body>
 
 <div class="app-container">
-    <div class="brand">✈️ FocusFlight V6.1</div>
+    <div class="brand">✈️ FocusFlight V6.2</div>
 
     <!-- Screen 1: 설정 화면 -->
     <div id="setup-screen" class="screen active">
@@ -306,7 +306,17 @@
             <label class="order-row"><input type="checkbox" id="shuffle-groups"> 선택한 단어 랜덤 섞기</label>
         </div>
 
-        <div class="form-group" style="margin-top: 14px;">
+        <details class="v4box" id="pdf63-panel" ontoggle="if(this.open)pdf63Refresh(true)"><summary>📄 단어 시험지 PDF 만들기</summary>
+<p>시험지에 넣을 단어를 선택하세요. 학습 기록은 변경되지 않습니다.</p>
+<label>단어 범위</label><select id="pdf63-scope" onchange="pdf63Refresh(true)"><option value="all">전체 단어장</option><option value="sets">위에서 선택한 단어 그룹</option></select>
+<label>암기 상태</label><select id="pdf63-filter" onchange="pdf63Refresh(true)"><option value="all">전체</option><option value="weak">모름 + 헷갈림</option><option value="unknown">모름만</option><option value="hesitant">헷갈림만</option><option value="due">장기 암기 미완료 (미학습 포함)</option><option value="new">미학습</option><option value="wrong">객관식 오답</option><option value="known">현재 외움</option></select>
+<input id="pdf63-search" placeholder="영어 또는 뜻 검색" oninput="pdf63Render()"><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-sub" onclick="pdf63Select(true)">검색 결과 전체 선택</button><button class="btn btn-sub" onclick="pdf63Select(false)">검색 결과 선택 해제</button><button class="btn btn-sub" onclick="pdf63Chosen.clear();pdf63Render()">전체 선택 초기화</button></div>
+<small id="pdf63-count" aria-live="polite"></small><div id="pdf63-list" style="max-height:300px;overflow:auto;text-align:left"></div>
+<label>시험 방향</label><select id="pdf63-direction"><option value="en">영어 → 뜻 쓰기</option><option value="ko">뜻 → 영어 쓰기</option><option value="mix">혼합</option></select>
+<label>시험지 문항 수 (0 = 선택 전체)</label><input id="pdf63-limit" type="number" min="0" step="1" value="0">
+<label class="order-row"><input type="checkbox" id="pdf63-shuffle" checked> 랜덤 출제</label><label class="order-row"><input type="checkbox" id="pdf63-key" checked> 시험지 뒤에 정답지 포함</label>
+<button class="btn" onclick="pdf63Print()">시험지 만들기 / PDF 저장</button><small>인쇄 화면에서 PDF로 저장을 선택하세요. A4 세로 2단.</small></details>
+<div class="form-group" style="margin-top: 14px;">
             <label>🗺️ 목적지 공항 선택 (노선)</label>
             <div class="airport-grid" id="airport-grid"></div>
         </div>
@@ -337,7 +347,7 @@
             </div>
         </div>
 
-        <div class="v4box"><label>회독 방식</label><select id="round" onchange="updateGroupSummary()"><option value="0">직접 모드 선택</option><option value="1">1회독 · 영어와 뜻 훑기</option><option value="2">2회독 · 기억 인출</option><option value="3">3회독 · 카드 후 취약 단어 객관식</option><option value="4">4회독 · 취약 단어 랜덤</option><option value="5">최종 복습 · 미완료 및 기출</option></select><label>학습 대상</label><select id="filter" onchange="updateGroupSummary()"><option value="all">전체</option><option value="weak">헷갈림 + 모름</option><option value="unknown">모름</option><option value="wrong">객관식 오답</option><option value="new">미학습</option><option value="due">복습 필요 (암기 미완료)</option><option value="known">암기 완료</option></select><label class="order-row"><input type="checkbox" id="free-time" checked> 시간 제한 없는 학습</label></div><div class="v4box"><label>기출 단어 관리</label><input id="new-word" placeholder="영어 단어 / 표현"><input id="new-mean" placeholder="뜻"><button class="btn btn-sub" onclick="addWord()">추가 / 수정</button><button class="btn btn-sub" onclick="deleteWord()">입력한 영어 단어 삭제</button><small>수정·삭제는 개인 기출 단어장에만 적용</small></div><button class="btn" onclick="startFlight()">비행기 탑승 및 출발</button>
+        <div class="v4box"><label>회독 방식</label><select id="round" onchange="updateGroupSummary()"><option value="0">직접 모드 선택</option><option value="1">1회독 · 영어와 뜻 훑기</option><option value="2">2회독 · 기억 인출</option><option value="3">3회독 · 카드 후 취약 단어 객관식</option><option value="4">4회독 · 취약 단어 랜덤</option><option value="5">최종 복습 · 미완료 및 기출</option><option value="6">자동 회독 · 훑기 → 회상 → 취약 객관식 → 최종 확인</option><option value="7">완전 암기 · 모름/헷갈림 0개까지 반복</option></select><label>학습 대상</label><select id="filter" onchange="updateGroupSummary()"><option value="all">전체</option><option value="weak">헷갈림 + 모름</option><option value="unknown">모름</option><option value="wrong">객관식 오답</option><option value="new">미학습</option><option value="due">복습 필요 (암기 미완료)</option><option value="known">암기 완료</option></select><label class="order-row"><input type="checkbox" id="free-time" checked> 시간 제한 없는 학습</label></div><div class="v4box"><label>기출 단어 관리</label><input id="new-word" placeholder="영어 단어 / 표현"><input id="new-mean" placeholder="뜻"><button class="btn btn-sub" onclick="addWord()">추가 / 수정</button><button class="btn btn-sub" onclick="deleteWord()">입력한 영어 단어 삭제</button><small>수정·삭제는 개인 기출 단어장에만 적용</small></div><button class="btn" onclick="startFlight()">비행기 탑승 및 출발</button>
     </div>
 
     <!-- Screen 2: 퀴즈/플래시카드 화면 -->
@@ -347,7 +357,7 @@
             <div>진행: <span id="current-q">1</span> / <span id="total-q">0</span></div>
         </div>
 
-        <div id="live5" style="color:#38bdf8;font-size:.82rem;margin:8px 0"></div><div class="timer-display" id="timer">15:00</div>
+        <div id="flow62-status" style="display:none;background:#1e293b;padding:12px;border-radius:10px;margin:8px 0;color:#bae6fd;white-space:pre-line" aria-live="polite"></div><div id="live5" style="color:#38bdf8;font-size:.82rem;margin:8px 0"></div><div class="timer-display" id="timer">15:00</div>
 
         <div class="quiz-card" id="card-box" onclick="handleCardClick()">
             <div class="quiz-word" id="q-word">Loading...</div>
@@ -927,7 +937,7 @@
     }
     function addWord(){const word=document.getElementById('new-word').value.trim(),mean=document.getElementById('new-mean').value.trim();if(!word||!mean)return alert('영어와 뜻을 입력해 주세요');const i=state.custom.findIndex(q=>!q.importGroup61&&q.word===word);const q={word,mean,hasNumber:false};if(i<0)state.custom.push(q);else state.custom[i]=q;attachCustom();persist();updateGroupSelectUI();}
     function deleteWord(){const w=document.getElementById('new-word').value.trim();if(!w||!confirm('이 기출 단어를 삭제할까요?'))return;state.custom=state.custom.filter(q=>q.importGroup61||q.word!==w);attachCustom();persist();updateGroupSelectUI();}
-    function saveSession(){state.session={currentQuestions:currentQuestions.map(q=>q.questionType?{id:q.id,word:q.word,mean:q.mean,source:q.source,questionType:q.questionType}:q),currentIndex,selectedDifficulty,activeRound,activeGroups,phase,sessionWeak,freeTime,timeLeft,selectedAirport};}
+    function saveSession(){state.session={currentQuestions:currentQuestions.map(q=>q.questionType?{id:q.id,word:q.word,mean:q.mean,source:q.source,questionType:q.questionType}:q),currentIndex,selectedDifficulty,activeRound,activeGroups,phase,sessionWeak,freeTime,timeLeft,selectedAirport,flow62};}
     async function pauseStudy(){saveSession();await window.cloudFlush?.();location.reload();}
     function resumeStudy(){const x=state.session;if(!x)return alert('저장된 학습이 없습니다');({currentQuestions,currentIndex,selectedDifficulty,activeRound,activeGroups,phase,sessionWeak,freeTime,timeLeft,selectedAirport}=x);document.getElementById('setup-screen').classList.remove('active');document.getElementById('quiz-screen').classList.add('active');document.getElementById('total-q').textContent=currentQuestions.length;document.getElementById('route-info').textContent='ICN ➔ '+selectedAirport.code;loadQuestion();if(freeTime)document.getElementById('timer').textContent='자유 학습';else startTimer();}
     function switchStudy(){if(bankMode5)return alert('현재 추가 학습 모드에서는 전환할 수 없습니다.');selectedDifficulty=selectedDifficulty==='normal'?'flashcard':'normal';loadQuestion();}
@@ -997,6 +1007,38 @@
     const mark6base=markFlashcard;markFlashcard=function(s){if(currentQuestions[currentIndex]?.questionType||pending5)return;mark6base(s);};
     const save6base=saveSession;saveSession=function(){const advance=pending5&&!!currentQuestions[currentIndex]?.questionType;if(advance)currentIndex++;try{save6base();}finally{if(advance)currentIndex--;}};
     const end6base=endFlight;endFlight=function(success){end6base(success);if(success&&bankMode5==='adaptive6')$5('result-desc').textContent+=' · 이번 맞춤 학습 묶음 완료. 오늘의 복습 목록은 다음 복습일에 따라 갱신됩니다.';};
+
+
+    // V6.2: opt-in automatic rounds and same-session mastery. Existing record keys unchanged.
+    let flow62=null;
+    const unique62=qs=>[...new Map(qs.map(q=>[wordKey(q),q])).values()];
+    function shuffle62(qs){const a=qs.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+    const labels62={skim:'1회독 · 영어와 뜻 훑기',recall:'기억 인출 · 전체 단어',weak:'취약 단어 반복',final:'최종 확인 · 전체 랜덤'};
+    function status62(){const el=$5('flow62-status');el.style.display=flow62&&$5('quiz-screen').classList.contains('active')?'block':'none';if(!flow62)return;el.textContent=(flow62.mode==='auto'?'자동 회독':'완전 암기')+' · '+labels62[flow62.stage]+'\n이번 단계 '+Math.min(currentIndex+1,currentQuestions.length)+'/'+currentQuestions.length+' · 이번 단계 취약 '+unique62(sessionWeak).length+'개 · 반복 '+flow62.repeats+'회\n최종 전체 확인에서 모름·헷갈림 0개일 때 완료 (장기 암기와 별도)';}
+    function stage62(stage,qs){flow62.stage=stage;phase++;sessionWeak=[];undoStack5=[];currentIndex=0;currentQuestions=stage==='skim'?qs.slice():shuffle62(qs);activeRound=stage==='skim'?1:2;selectedDifficulty=stage==='weak'&&flow62.mode==='auto'?'normal':'flashcard';$5('total-q').textContent=currentQuestions.length;loadQuestion();}
+    const start62base=startFlight;
+    startFlight=function(){const mode=Number($5('round').value);if(![6,7].includes(mode)){flow62=null;return start62base();}if($5('mode5').value)return alert('자동 회독/완전 암기에서는 추가 학습 모드를 기존 회독 / 모드로 설정해 주세요.');const words=unique62(filterBank(selectedWordBank()));if(!words.length)return alert('학습할 단어 그룹과 학습 대상을 선택해 주세요.');if(state.session&&!confirm('저장된 이전 학습 대신 새로운 학습을 시작할까요?'))return;flow62={mode:mode===6?'auto':'complete',stage:mode===6?'skim':'recall',original:words,repeats:0};bankMode5='';activeGroups=selectedGroupKeys();phase=0;freeTime=true;clearInterval(timerInterval);timeLeft=selectedAirport.time*60;$5('route-info').textContent='ICN ➔ '+selectedAirport.code;$5('setup-screen').classList.remove('active');$5('result-screen').classList.remove('active');$5('quiz-screen').classList.add('active');$5('timer').textContent='자유 학습';stage62(flow62.stage,$5('shuffle-groups').checked?shuffle62(words):words);};
+    const load62base=loadQuestion;loadQuestion=function(){load62base();status62();};
+    const end62base=endFlight;
+    endFlight=function(success){if(!flow62||!success)return end62base(success);const f=flow62, weak=unique62(sessionWeak);if(f.stage==='skim')return stage62('recall',f.original);if(f.stage==='final'&&!weak.length){const n=f.original.length,repeats=f.repeats;flow62=null;end62base(true);$5('result-desc').textContent=`당일 완전 암기 완료! ${n}개 전체 랜덤 확인 통과 · 취약 반복 ${repeats}회. 장기 암기 완료는 기존 날짜별 기준을 따릅니다.`;status62();return;}if(weak.length){f.repeats++;return stage62('weak',weak);}return stage62('final',f.original);};
+    const check62base=checkAnswer;checkAnswer=function(userVal,correctVal){if(!flow62)return check62base(userVal,correctVal);const q=currentQuestions[currentIndex];if(!q)return;const ok=userVal===correctVal;rateWord(q,ok?'known':'unknown',true,!ok);if(!ok){sessionWeak.push(q);alert('정답: '+correctVal);}currentIndex++;loadQuestion();};
+    const switch62base=switchStudy;switchStudy=function(){if(flow62)return alert('자동 회독/완전 암기에서는 단계에 맞춰 학습 방식이 자동 전환됩니다.');return switch62base();};
+    const launch62base=launch5;launch5=function(qs,mode=''){if(qs.length)flow62=null;return launch62base(qs,mode);};
+    const resume62base=resumeStudy;resumeStudy=function(){flow62=state.session?.flow62||null;return resume62base();};
+
+
+    // V6.3 read-only printable vocabulary test
+    let pdf63Rows=[],pdf63Chosen=new Set();
+    function pdf63Bank(){const scope=$5('pdf63-scope').value;const all=scope==='sets'?selectedWordBank():Object.entries(loadedWordGroups).flatMap(([g,items])=>items.map(q=>({...q,source:g.startsWith('지연단어')?'지연단어':g})));return unique62(all).filter(q=>q.word&&q.mean);}
+    function pdf63Refresh(reset){const f=$5('pdf63-filter').value;pdf63Rows=pdf63Bank().filter(q=>{const r=recordFor(q);return f==='all'||f==='weak'&&['weak','unknown'].includes(r.status)||f==='unknown'&&r.status==='unknown'||f==='hesitant'&&r.status==='weak'||f==='due'&&!r.done||f==='new'&&!r.status||f==='wrong'&&r.wrong||f==='known'&&r.status==='known';});if(reset)pdf63Chosen=new Set(pdf63Rows.map(wordKey));pdf63Render();}
+    function pdf63Visible(){const t=$5('pdf63-search').value.trim().toLowerCase();return pdf63Rows.filter(q=>(q.word+' '+q.mean).toLowerCase().includes(t));}
+    function pdf63Render(){const el=$5('pdf63-list'),rows=pdf63Visible();el.replaceChildren();const frag=document.createDocumentFragment();for(const q of rows){const k=wordKey(q),row=document.createElement('label'),c=document.createElement('input'),sp=document.createElement('span');row.style.cssText='display:flex;align-items:flex-start;gap:8px;padding:7px;border-bottom:1px solid #64748b;font-size:13px';c.type='checkbox';c.checked=pdf63Chosen.has(k);c.style.cssText='width:18px;min-width:18px;margin:2px 0';sp.textContent=q.word+' — '+q.mean+' · '+({known:'외움',weak:'헷갈림',unknown:'모름'}[recordFor(q).status]||'미학습');c.onchange=()=>{if(c.checked)pdf63Chosen.add(k);else pdf63Chosen.delete(k);pdf63Count();};row.append(c,sp);frag.append(row);}el.append(frag);pdf63Count();}
+    function pdf63Count(){$5('pdf63-count').textContent=`선택 ${pdf63Chosen.size}개 / 대상 ${pdf63Rows.length}개 · 검색 ${pdf63Visible().length}개`;}
+    function pdf63Select(on){for(const q of pdf63Visible()){const k=wordKey(q);if(on)pdf63Chosen.add(k);else pdf63Chosen.delete(k);}pdf63Render();}
+    function pdf63Escape(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    function pdf63Document(qs,direction,key){const items=qs.map((q,i)=>{const en=direction==='en'||direction==='mix'&&i%2===0;return {n:i+1,p:en?q.word:q.mean,a:en?q.mean:q.word};});const esc=pdf63Escape;const section=(answers)=>`<section class="${answers?'answers':''}"><h1>FocusFlight · ${answers?'정답지':'단어 시험지'}</h1><p>${esc(day())} · ${items.length}문항 ${answers?'':'　이름 __________　점수 ____ / '+items.length}</p><div class="columns">${items.map(x=>`<div class="item"><span class="num">${x.n}.</span><div class="content"><div>${esc(x.p)}</div>${answers?`<div class="answer">${esc(x.a)}</div>`:'<div class="blank"></div>'}</div></div>`).join('')}</div></section>`;return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FocusFlight 단어 시험지</title><style>@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}body{color:#111;background:#fff;font:11pt Arial,'Malgun Gothic','Apple SD Gothic Neo',sans-serif;margin:0}h1{font-size:17pt;margin:0 0 6px}p{margin:0 0 14px;font-size:10pt}.columns{column-count:2;column-gap:8mm;column-rule:1px solid #ddd;column-fill:auto}.item{display:flex;gap:5px;break-inside:avoid;page-break-inside:avoid;padding:5px 0;overflow-wrap:anywhere}.num{width:24px;flex-shrink:0;color:#555;font-size:10pt}.content{flex:1;min-width:0}.blank{border-bottom:1px solid #aaa;height:22px}.answer{font-size:10pt;color:#333;padding:3px 0}.answers{break-before:page;page-break-before:always}.toolbar{padding:12px;background:#eee;position:sticky;top:0;z-index:1}@media print{.toolbar{display:none}}@media screen{section{max-width:186mm;margin:20px auto;padding:10px}.columns{column-fill:balance}}</style></head><body><div class="toolbar"><button onclick="window.print()">인쇄 / PDF 저장</button>　A4 · PDF로 저장 선택</div>${section(false)}${key?section(true):''}</body></html>`;}
+    function pdf63Print(){const live=new Map(pdf63Bank().map(q=>[wordKey(q),q]));let qs=pdf63Rows.filter(q=>pdf63Chosen.has(wordKey(q))&&live.has(wordKey(q)));if(!qs.length)return alert('시험에 넣을 단어를 선택해 주세요.');const raw=$5('pdf63-limit').value,limit=Number(raw);if(!Number.isInteger(limit)||limit<0)return alert('문항 수를 0 이상의 정수로 입력해 주세요.');if($5('pdf63-shuffle').checked)qs=shuffle62(qs);if(limit)qs=qs.slice(0,limit);const w=window.open('','_blank');if(!w)return alert('팝업 허용 후 다시 시도해 주세요.');w.document.open();w.document.write(pdf63Document(qs,$5('pdf63-direction').value,$5('pdf63-key').checked));w.document.close();w.opener=null;}
+    document.getElementById('group-select').addEventListener('change',()=>{if($5('pdf63-panel').open&&$5('pdf63-scope').value==='sets')pdf63Refresh(true);});
 
     initApp();
     renderStats();
